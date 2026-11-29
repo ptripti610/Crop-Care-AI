@@ -9,7 +9,8 @@ from database import (
     save_record,
     get_all_history,
     get_total_records,
-    delete_all_history
+    delete_all_history,
+    delete_record
 )
 
 # Page configuration must come before other Streamlit commands

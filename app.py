@@ -114,13 +114,31 @@ with tab3:
                 st.code(result.get("error", "Unknown error"))
 
 with tab4:
-    st.subheader("About Crop Care AI")
-    st.write("A student-built agriculture support application. The starter version includes a demo yield estimator, general fertilizer guidance and a clearly marked image-upload placeholder for future disease-model integration.")
-    st.markdown("""**Planned improvements**
-- Train and validate a crop disease image classifier.
-- Replace demo yield logic with a documented, real agricultural dataset and ML pipeline.
-- Add weather data using a secure API key.
-- Add farmer profiles and regional crop recommendations.""")
-    st.caption("Always verify agricultural decisions with local experts and soil-test results.")
+    st.subheader("🌾 About Crop Care AI")
+
+st.write(
+    "Crop Care AI is an agriculture support application "
+    "designed to help farmers make informed decisions about "
+    "crop selection, crop health, and fertilizer management."
+)
+
+st.markdown("### 🌱 Key Features")
+
+st.markdown("""
+- **Crop Prediction:** Helps identify suitable crops based on available input parameters.
+- **Fertilizer Guide:** Provides general fertilizer guidance for selected crops.
+- **Crop Disease Detection:** Provides an image upload interface for future crop disease analysis.
+- **Smart Agriculture Support:** Aims to make agricultural information easier to access.
+""")
+
+st.markdown("### 🚀 Our Vision")
+
+st.write(
+    "Our goal is to support smarter farming through "
+    "data-driven insights, AI-based solutions, and "
+    "accessible agricultural technology."
+)
+
+st.caption("Crop Care AI – Smart Farming, Better Future 🌱")
 
 

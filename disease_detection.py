@@ -121,6 +121,13 @@ if predicted_label is None:
 
 crop, disease = parse_disease_label(predicted_label)
 
+predicted_label = labels[best_index]
+
+if predicted_label is None:
+    raise ValueError("Model class label is missing.")
+
+crop, disease = parse_disease_label(predicted_label)
+
         top_indices = np.argsort(scores)[::-1][:3]
 
         top_predictions = [

@@ -41,7 +41,7 @@ div[data-testid="stMetric"] {background:white;padding:1rem;border:1px solid #e3e
 """, unsafe_allow_html=True)
 
 st.markdown('<div class="hero"><h1>🌱 Crop Care AI</h1><p>Practical, data-driven support for smarter farming decisions.</p></div>', unsafe_allow_html=True)
-st.info("Original student-project starter. Yield estimates use a demo formula; disease diagnosis is not enabled until a trained model is added.")
+
 
 tab1, tab2, tab3, tab4 = st.tabs(["📊 Yield Prediction", "🧪 Fertilizer Guide", "🍃 Disease Check", "ℹ️ About"])
 

@@ -114,17 +114,12 @@ def inspect_leaf(uploaded_image):
 
         predicted_label = labels[best_index]
 
-        if predicted_label is None:
-            raise ValueError("Model class label is missing.")
+        predicted_label = labels[best_index]
 
-        parts = predicted_label.split("___", 1)
+if predicted_label is None:
+    raise ValueError("Model class label is missing.")
 
-        crop = parts[0].replace("_", " ")
-        disease = (
-            parts[1].replace("_", " ")
-            if len(parts) > 1
-            else "Unknown"
-        )
+crop, disease = parse_disease_label(predicted_label)
 
         top_indices = np.argsort(scores)[::-1][:3]
 

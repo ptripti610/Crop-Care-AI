@@ -1,9 +1,8 @@
 import sqlite3
 import json
-from datetime import datetime
 from pathlib import Path
+from datetime import datetime
 
-# Database file will be created automatically
 DB_PATH = Path(__file__).parent / "crop_care_ai.db"
 
 
@@ -13,7 +12,6 @@ def get_connection():
     return conn
 
 
-# Create database table
 def initialize_database():
     with get_connection() as conn:
         conn.execute("""
@@ -30,7 +28,6 @@ def initialize_database():
         conn.commit()
 
 
-# Save prediction or recommendation
 def save_record(
     feature,
     input_data,
@@ -45,12 +42,8 @@ def save_record(
     with get_connection() as conn:
         conn.execute("""
             INSERT INTO prediction_history (
-                feature,
-                input_data,
-                result,
-                confidence,
-                image_name,
-                created_at
+                feature, input_data, result,
+                confidence, image_name, created_at
             )
             VALUES (?, ?, ?, ?, ?, ?)
         """, (
@@ -64,41 +57,31 @@ def save_record(
         conn.commit()
 
 
-# Get all saved history
 def get_all_history():
     with get_connection() as conn:
         rows = conn.execute("""
-            SELECT *
-            FROM prediction_history
+            SELECT * FROM prediction_history
             ORDER BY id DESC
         """).fetchall()
 
         return [dict(row) for row in rows]
 
 
-# Get history of a particular feature
-def get_feature_history(feature):
-    with get_connection() as conn:
-        rows = conn.execute("""
-            SELECT *
-            FROM prediction_history
-            WHERE feature = ?
-            ORDER BY id DESC
-        """, (feature,)).fetchall()
-
-        return [dict(row) for row in rows]
-
-
-# Count total saved records
 def get_total_records():
     with get_connection() as conn:
-        result = conn.execute("""
+        row = conn.execute("""
             SELECT COUNT(*) AS total
             FROM prediction_history
         """).fetchone()
 
-        return result["total"]
+        return row["total"]
 
 
-# Initialize database automatically
+def delete_all_history():
+    with get_connection() as conn:
+        conn.execute("DELETE FROM prediction_history")
+        conn.commit()
+
+
+# Automatically create database and table
 initialize_database()

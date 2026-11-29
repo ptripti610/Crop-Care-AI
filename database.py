@@ -3,15 +3,18 @@ import json
 from pathlib import Path
 from datetime import datetime
 
+# Database file path
 DB_PATH = Path(__file__).parent / "crop_care_ai.db"
 
 
+# Database connection
 def get_connection():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
 
 
+# Initialize database
 def initialize_database():
     with get_connection() as conn:
         conn.execute("""
@@ -28,6 +31,7 @@ def initialize_database():
         conn.commit()
 
 
+# Save prediction or recommendation
 def save_record(
     feature,
     input_data,
@@ -48,7 +52,11 @@ def save_record(
             VALUES (?, ?, ?, ?, ?, ?)
         """, (
             feature,
-            json.dumps(input_data, ensure_ascii=False, default=str),
+            json.dumps(
+                input_data,
+                ensure_ascii=False,
+                default=str
+            ),
             str(result),
             confidence,
             image_name,
@@ -57,6 +65,7 @@ def save_record(
         conn.commit()
 
 
+# Get all history
 def get_all_history():
     with get_connection() as conn:
         rows = conn.execute("""
@@ -67,6 +76,7 @@ def get_all_history():
         return [dict(row) for row in rows]
 
 
+# Count total records
 def get_total_records():
     with get_connection() as conn:
         row = conn.execute("""
@@ -76,23 +86,29 @@ def get_total_records():
 
         return row["total"]
 
+
+# Delete individual record
 def delete_record(record_id):
-    conn = sqlite3.connect(DB_NAME)
-    cursor = conn.cursor()
 
-    cursor.execute(
-        "DELETE FROM prediction_history WHERE id = ?",
-        (record_id,)
-    )
-
-    conn.commit()
-    conn.close()
-
-def delete_all_history():
     with get_connection() as conn:
-        conn.execute("DELETE FROM prediction_history")
+        conn.execute("""
+            DELETE FROM prediction_history
+            WHERE id = ?
+        """, (record_id,))
+
         conn.commit()
 
 
-# Automatically create database and table
+# Delete all history
+def delete_all_history():
+
+    with get_connection() as conn:
+        conn.execute("""
+            DELETE FROM prediction_history
+        """)
+
+        conn.commit()
+
+
+# Automatically initialize database
 initialize_database()

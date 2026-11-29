@@ -64,7 +64,32 @@ def preprocess_image(image):
     array = np.transpose(array, (2, 0, 1))
     return np.expand_dims(array, axis=0).astype(np.float32)
 
+def parse_disease_label(label):
+    label = label.strip()
 
+    # Handle healthy plant labels
+    if label.lower().startswith("healthy "):
+        crop = label[8:].strip()
+
+        if crop.lower().endswith(" plant"):
+            crop = crop[:-6].strip()
+
+        return crop, "Healthy"
+
+    # Handle labels containing "with"
+    if " with " in label:
+        crop, disease = label.split(" with ", 1)
+        return crop.strip(), disease.strip()
+
+    # Handle labels containing ___
+    if "___" in label:
+        crop, disease = label.split("___", 1)
+        return (
+            crop.replace("_", " ").strip(),
+            disease.replace("_", " ").strip()
+        )
+
+    return label, "Unknown"
 def inspect_leaf(uploaded_image):
     try:
         session, labels = load_model()

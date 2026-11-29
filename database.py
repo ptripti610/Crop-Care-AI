@@ -76,6 +76,17 @@ def get_total_records():
 
         return row["total"]
 
+def delete_record(record_id):
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+
+    cursor.execute(
+        "DELETE FROM prediction_history WHERE id = ?",
+        (record_id,)
+    )
+
+    conn.commit()
+    conn.close()
 
 def delete_all_history():
     with get_connection() as conn:

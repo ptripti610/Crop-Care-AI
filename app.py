@@ -3,6 +3,12 @@ from yield_prediction import predict_yield
 from fertilizer import fertilizer_plan
 from disease_detection import inspect_leaf
 
+from database import (
+    save_record,
+    get_all_history,
+    get_total_records
+)
+
 st.markdown("""
 <style>
 /* Prediction result boxes */

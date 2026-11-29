@@ -1,7 +1,7 @@
 import streamlit as st
-from modules.yield_prediction import predict_yield
-from modules.fertilizer import fertilizer_plan
-from modules.disease_detection import inspect_leaf
+from yield_prediction import predict_yield
+from fertilizer import fertilizer_plan
+from disease_detection import inspect_leaf
 
 st.set_page_config(page_title="Crop Care AI", page_icon="🌱", layout="wide")
 st.markdown("""

@@ -13,7 +13,7 @@ from database import (
     delete_record
 )
 
-# Page configuration must come before other Streamlit commands
+# Page configuration
 st.set_page_config(
     page_title="Crop Care AI",
     page_icon="🌱",
@@ -73,6 +73,13 @@ div[data-testid="stMetric"] {
     border: 1px solid #e3eee5;
     border-radius: 14px;
 }
+
+/* Compact History Table */
+div[data-testid="stDataFrame"] {
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    overflow: hidden;
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -86,7 +93,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
-# Five application tabs
+# Application tabs
 tab1, tab2, tab3, tab4, tab5 = st.tabs([
     "📊 Yield Prediction",
     "🧪 Fertilizer Guide",
@@ -154,7 +161,6 @@ with tab1:
                 area
             )
 
-            # Save prediction in database
             save_record(
                 feature="Yield Prediction",
                 input_data={
@@ -223,7 +229,6 @@ with tab2:
 
             guidance = fertilizer_result["guidance"]
 
-            # Save fertilizer recommendation
             save_record(
                 feature="Fertilizer Guide",
                 input_data={
@@ -297,7 +302,6 @@ with tab3:
                             f'{item["confidence"]:.2%}'
                         )
 
-                    # Save disease result
                     save_record(
                         feature="Disease Check",
                         input_data={
@@ -343,7 +347,7 @@ with tab4:
     st.markdown("""
     - **Crop Prediction:** Helps identify suitable crops based on available input parameters.
     - **Fertilizer Guide:** Provides general fertilizer guidance for selected crops.
-    - **Crop Disease Detection:** Provides an image upload interface for future crop disease analysis.
+    - **Crop Disease Detection:** Provides an image upload interface for crop disease analysis.
     - **Smart Agriculture Support:** Aims to make agricultural information easier to access.
     """)
 
@@ -355,64 +359,165 @@ with tab4:
 # ==========================================
 
 with tab5:
+
     st.subheader("📊 Prediction History")
 
     history = get_all_history()
 
     if history:
+
         st.write(f"Total Records: {len(history)}")
 
-        for record in history:
-            with st.container(border=True):
-                col1, col2 = st.columns([4, 1])
+        # Convert database history into a DataFrame
+        history_df = pd.DataFrame(history)
 
-                with col1:
-                    st.write(f"**Feature:** {record['feature']}")
-                    st.write(f"**Result:** {record['result']}")
-                    st.caption(f"Date: {record['created_at']}")
+        # Rename columns for display
+        history_df = history_df.rename(columns={
+            "id": "ID",
+            "feature": "Feature",
+            "result": "Result",
+            "created_at": "Date",
+            "confidence": "Confidence"
+        })
 
-                with col2:
-                    if st.button("🗑️ Delete", key=f"delete_{record['id']}"):
-                        st.session_state[f"confirm_{record['id']}"] = True
+        # Display only available columns
+        display_columns = [
+            col for col in [
+                "ID",
+                "Feature",
+                "Result",
+                "Date",
+                "Confidence"
+            ]
+            if col in history_df.columns
+        ]
 
-                if st.session_state.get(f"confirm_{record['id']}", False):
-                    st.warning("Are you sure you want to delete this record?")
+        history_df = history_df[display_columns]
 
-                    yes, no = st.columns(2)
+        # Compact Excel-like table
+        st.dataframe(
+            history_df,
+            use_container_width=True,
+            hide_index=True,
+            height=350,
+            column_config={
+                "ID": st.column_config.NumberColumn(
+                    "ID",
+                    width="small"
+                ),
+                "Feature": st.column_config.TextColumn(
+                    "Feature",
+                    width="medium"
+                ),
+                "Result": st.column_config.TextColumn(
+                    "Result",
+                    width="large"
+                ),
+                "Date": st.column_config.TextColumn(
+                    "Date & Time",
+                    width="medium"
+                ),
+                "Confidence": st.column_config.NumberColumn(
+                    "Confidence",
+                    width="small",
+                    format="%.2f"
+                )
+            }
+        )
 
-                    with yes:
-                        if st.button("Yes, Delete", key=f"yes_{record['id']}"):
-                            delete_record(record['id'])
-                            st.session_state.pop(f"confirm_{record['id']}", None)
-                            st.success("Record deleted successfully!")
-                            st.rerun()
-
-                    with no:
-                        if st.button("Cancel", key=f"no_{record['id']}"):
-                            st.session_state.pop(f"confirm_{record['id']}", None)
-                            st.rerun()
+        st.caption(
+            "Scroll horizontally to view all columns if needed."
+        )
 
         st.divider()
 
+        # Individual record deletion
+        st.markdown("### 🗑️ Delete Individual Record")
+
+        record_ids = [
+            record["id"] for record in history
+        ]
+
+        selected_id = st.selectbox(
+            "Select Record ID to delete",
+            record_ids,
+            format_func=lambda x: (
+                f"Record #{x} - "
+                f"{next(
+                    (r['feature'] for r in history if r['id'] == x),
+                    'Record'
+                )}"
+            ),
+            key="selected_history_id"
+        )
+
+        if st.button("🗑️ Delete Selected Record"):
+
+            st.session_state["confirm_delete_record"] = selected_id
+
+        if "confirm_delete_record" in st.session_state:
+
+            confirm_id = st.session_state["confirm_delete_record"]
+
+            st.warning(
+                f"Are you sure you want to delete Record #{confirm_id}?"
+            )
+
+            yes, no = st.columns(2)
+
+            with yes:
+                if st.button("Yes, Delete", key="confirm_single_delete"):
+
+                    delete_record(confirm_id)
+
+                    del st.session_state["confirm_delete_record"]
+
+                    st.success("Record deleted successfully!")
+
+                    st.rerun()
+
+            with no:
+                if st.button("Cancel", key="cancel_single_delete"):
+
+                    del st.session_state["confirm_delete_record"]
+
+                    st.rerun()
+
+        st.divider()
+
+        # Delete all history
+        st.markdown("### Delete All History")
+
         if st.button("🗑️ Delete All History"):
+
             st.session_state["confirm_delete_all"] = True
 
         if st.session_state.get("confirm_delete_all", False):
-            st.warning("Are you sure you want to delete all history?")
+
+            st.warning(
+                "Are you sure you want to permanently delete all history?"
+            )
 
             yes, no = st.columns(2)
 
             with yes:
                 if st.button("Yes, Delete All"):
+
                     delete_all_history()
+
                     st.session_state["confirm_delete_all"] = False
+
                     st.success("All history deleted!")
+
                     st.rerun()
 
             with no:
                 if st.button("Cancel Delete All"):
+
                     st.session_state["confirm_delete_all"] = False
+
                     st.rerun()
 
     else:
+
         st.info("No history available yet.")

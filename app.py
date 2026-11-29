@@ -50,13 +50,46 @@ with tab2:
         st.caption("This is not a laboratory soil-test recommendation.")
 
 with tab3:
-    st.subheader("Crop leaf image")
-    st.write("Upload a clear leaf image. A trained disease-classification model is not bundled in this starter version.")
-    photo = st.file_uploader("Choose a leaf image", type=["jpg", "jpeg", "png"])
+    st.subheader("AI Crop Disease Detection")
+    st.write("Upload a clear photo of one crop leaf.")
+
+    photo = st.file_uploader(
+        "Choose a leaf image",
+        type=["jpg", "jpeg", "png"],
+        key="disease_leaf"
+    )
+
     if photo:
-        st.image(photo, caption="Uploaded leaf image", width=420)
-        st.warning(inspect_leaf(photo))
-        st.caption("No disease prediction has been made. Do not use this screen as a diagnosis.")
+        st.image(photo, caption="Uploaded leaf image")
+
+        if st.button("Analyze leaf", type="primary"):
+            with st.spinner("Analyzing leaf..."):
+                result = inspect_leaf(photo)
+
+            if result.get("success"):
+                st.success("AI screening completed!")
+
+                st.metric("Detected crop", result["crop"])
+                st.metric("Predicted condition", result["disease"])
+                st.metric(
+                    "Confidence",
+                    f'{result["confidence"]:.2%}'
+                )
+
+                st.subheader("Top predictions")
+                for item in result["top_predictions"]:
+                    st.write(
+                        f'{item["label"]}: '
+                        f'{item["confidence"]:.2%}'
+                    )
+
+                st.warning(
+                    "This is an AI screening result, "
+                    "not a confirmed agricultural diagnosis."
+                )
+            else:
+                st.error("Prediction failed")
+                st.code(result.get("error", "Unknown error"))
 
 with tab4:
     st.subheader("About Crop Care AI")

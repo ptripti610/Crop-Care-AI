@@ -59,7 +59,7 @@ with tab1:
         irrigation = st.selectbox("Irrigation", ["Rainfed", "Limited", "Good"])
     if st.button("Predict yield", type="primary"):
         result = predict_yield(crop, rainfall, temperature, soil, irrigation, area)
-        st.success("Demo estimate generated. Use local agricultural data before relying on this result.")
+        
         a, b = st.columns(2)
         a.metric("Estimated yield", f"{result['yield_per_hectare']:.2f} tonnes/ha")
         b.metric("Estimated total production", f"{result['total_tonnes']:.2f} tonnes")
@@ -72,7 +72,7 @@ with tab2:
     soil_f = st.selectbox("Select soil", ["Loamy", "Clay", "Sandy", "Black", "Alluvial"], key="fert_soil")
     if st.button("Show fertilizer guidance"):
         st.write(fertilizer_plan(crop_f, soil_f)["guidance"])
-        st.caption("This is not a laboratory soil-test recommendation.")
+        
 
 with tab3:
     st.subheader("AI Crop Disease Detection")

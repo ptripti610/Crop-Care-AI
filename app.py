@@ -354,64 +354,64 @@ with tab4:
 # ==========================================
 
 with tab5:
-
-    st.subheader("📊 Crop Care AI - Prediction History")
-
-    total_records = get_total_records()
-
-    st.metric(
-        "Total Saved Records",
-        total_records
-    )
+    st.subheader("📊 Prediction History")
 
     history = get_all_history()
 
     if history:
+        st.write(f"Total Records: {len(history)}")
 
-        df = pd.DataFrame(history)
+        for record in history:
+            with st.container(border=True):
+                col1, col2 = st.columns([4, 1])
 
-        st.dataframe(
-            df,
-            use_container_width=True,
-            hide_index=True
-        )
+                with col1:
+                    st.write(f"**Feature:** {record['feature']}")
+                    st.write(f"**Result:** {record['result']}")
+                    st.caption(f"Date: {record['created_at']}")
 
-        # Download history as CSV
-        csv_data = df.to_csv(index=False).encode("utf-8")
+                with col2:
+                    if st.button("🗑️ Delete", key=f"delete_{record['id']}"):
+                        st.session_state[f"confirm_{record['id']}"] = True
 
-        st.download_button(
-            label="📥 Download History CSV",
-            data=csv_data,
-            file_name="Crop_Care_AI_History.csv",
-            mime="text/csv"
-        )
+                if st.session_state.get(f"confirm_{record['id']}", False):
+                    st.warning("Are you sure you want to delete this record?")
+
+                    yes, no = st.columns(2)
+
+                    with yes:
+                        if st.button("Yes, Delete", key=f"yes_{record['id']}"):
+                            delete_record(record['id'])
+                            st.session_state.pop(f"confirm_{record['id']}", None)
+                            st.success("Record deleted successfully!")
+                            st.rerun()
+
+                    with no:
+                        if st.button("Cancel", key=f"no_{record['id']}"):
+                            st.session_state.pop(f"confirm_{record['id']}", None)
+                            st.rerun()
 
         st.divider()
 
-        st.subheader("🗑️ Manage History")
+        if st.button("🗑️ Delete All History"):
+            st.session_state["confirm_delete_all"] = True
 
-        confirm_delete = st.checkbox(
-            "I confirm that I want to delete all saved history.",
-            key="confirm_delete_history"
-        )
+        if st.session_state.get("confirm_delete_all", False):
+            st.warning("Are you sure you want to delete all history?")
 
-        if st.button(
-            "Delete All History",
-            type="secondary",
-            disabled=not confirm_delete
-        ):
+            yes, no = st.columns(2)
 
-            delete_all_history()
+            with yes:
+                if st.button("Yes, Delete All"):
+                    delete_all_history()
+                    st.session_state["confirm_delete_all"] = False
+                    st.success("All history deleted!")
+                    st.rerun()
 
-            st.success("All prediction history has been deleted!")
-
-            st.rerun()
+            with no:
+                if st.button("Cancel Delete All"):
+                    st.session_state["confirm_delete_all"] = False
+                    st.rerun()
 
     else:
-
-        st.info("No prediction history available yet.")
-
-        st.write(
-            "Your crop predictions, fertilizer guidance "
-            "and disease results will appear here."
-        )
+        st.info("No history available yet.")

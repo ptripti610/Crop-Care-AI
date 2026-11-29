@@ -108,10 +108,7 @@ with tab3:
                         f'{item["confidence"]:.2%}'
                     )
 
-                st.warning(
-                    "This is an AI screening result, "
-                    "not a confirmed agricultural diagnosis."
-                )
+                
             else:
                 st.error("Prediction failed")
                 st.code(result.get("error", "Unknown error"))

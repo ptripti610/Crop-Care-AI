@@ -87,26 +87,42 @@ def get_total_records():
         return row["total"]
 
 
+# Reset numbering only when history becomes empty
+def reset_history_numbering(conn):
+    remaining = conn.execute("""
+        SELECT COUNT(*)
+        FROM prediction_history
+    """).fetchone()[0]
+
+    if remaining == 0:
+        conn.execute("""
+            DELETE FROM sqlite_sequence
+            WHERE name = 'prediction_history'
+        """)
+
+
 # Delete individual record
 def delete_record(record_id):
-
     with get_connection() as conn:
+
         conn.execute("""
             DELETE FROM prediction_history
             WHERE id = ?
         """, (record_id,))
 
+        reset_history_numbering(conn)
         conn.commit()
 
 
 # Delete all history
 def delete_all_history():
-
     with get_connection() as conn:
+
         conn.execute("""
             DELETE FROM prediction_history
         """)
 
+        reset_history_numbering(conn)
         conn.commit()
 
 

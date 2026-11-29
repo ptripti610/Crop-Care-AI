@@ -116,20 +116,30 @@ with tab3:
 with tab4:
     st.subheader("🌾 About Crop Care AI")
 
-st.write(
-    "Crop Care AI is an agriculture support application "
-    "designed to help farmers make informed decisions about "
-    "crop selection, crop health, and fertilizer management."
-)
+    st.write(
+        "Crop Care AI is an agriculture support application "
+        "designed to help farmers make informed decisions about "
+        "crop selection, crop health, and fertilizer management."
+    )
 
-st.markdown("### 🌱 Key Features")
+    st.markdown("### 🌱 Key Features")
 
-st.markdown("""
-- **Crop Prediction:** Helps identify suitable crops based on available input parameters.
-- **Fertilizer Guide:** Provides general fertilizer guidance for selected crops.
-- **Crop Disease Detection:** Provides an image upload interface for future crop disease analysis.
-- **Smart Agriculture Support:** Aims to make agricultural information easier to access.
-""")
+    st.markdown("""
+    - **Crop Prediction:** Helps identify suitable crops based on available input parameters.
+    - **Fertilizer Guide:** Provides general fertilizer guidance for selected crops.
+    - **Crop Disease Detection:** Provides an image upload interface for future crop disease analysis.
+    - **Smart Agriculture Support:** Aims to make agricultural information easier to access.
+    """)
+
+    st.markdown("### 🚀 Our Vision")
+
+    st.write(
+        "Our goal is to support smarter farming through "
+        "data-driven insights, AI-based solutions, and "
+        "accessible agricultural technology."
+    )
+
+    st.caption("Crop Care AI – Smart Farming, Better Future 🌱")
 
 st.markdown("### 🚀 Our Vision")
 

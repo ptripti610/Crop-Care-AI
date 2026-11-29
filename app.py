@@ -3,6 +3,31 @@ from yield_prediction import predict_yield
 from fertilizer import fertilizer_plan
 from disease_detection import inspect_leaf
 
+st.markdown("""
+<style>
+/* Prediction result boxes */
+div[data-testid="stMetric"],
+div[data-testid="stAlert"] {
+    background-color: #F1F5F9 !important;
+    border: 1px solid #64748B !important;
+    border-radius: 10px !important;
+}
+
+/* Make text dark and readable */
+div[data-testid="stMetric"] label,
+div[data-testid="stMetric"] [data-testid="stMetricValue"],
+div[data-testid="stAlert"] p {
+    color: #111827 !important;
+    font-weight: 700 !important;
+}
+
+/* Improve metric value visibility */
+div[data-testid="stMetric"] [data-testid="stMetricValue"] {
+    font-size: 24px !important;
+}
+</style>
+""", unsafe_allow_html=True)
+
 st.set_page_config(page_title="Crop Care AI", page_icon="🌱", layout="wide")
 st.markdown("""
 <style>
@@ -100,3 +125,5 @@ with tab4:
 - Add weather data using a secure API key.
 - Add farmer profiles and regional crop recommendations.""")
     st.caption("Always verify agricultural decisions with local experts and soil-test results.")
+
+

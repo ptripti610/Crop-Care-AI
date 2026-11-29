@@ -31,7 +31,7 @@ def initialize_database():
         conn.commit()
 
 
-# Save prediction or recommendation
+# Save record
 def save_record(
     feature,
     input_data,
@@ -46,8 +46,12 @@ def save_record(
     with get_connection() as conn:
         conn.execute("""
             INSERT INTO prediction_history (
-                feature, input_data, result,
-                confidence, image_name, created_at
+                feature,
+                input_data,
+                result,
+                confidence,
+                image_name,
+                created_at
             )
             VALUES (?, ?, ?, ?, ?, ?)
         """, (
@@ -62,6 +66,7 @@ def save_record(
             image_name,
             created_at
         ))
+
         conn.commit()
 
 
@@ -69,14 +74,15 @@ def save_record(
 def get_all_history():
     with get_connection() as conn:
         rows = conn.execute("""
-            SELECT * FROM prediction_history
+            SELECT *
+            FROM prediction_history
             ORDER BY id DESC
         """).fetchall()
 
         return [dict(row) for row in rows]
 
 
-# Count total records
+# Get total records
 def get_total_records():
     with get_connection() as conn:
         row = conn.execute("""
@@ -87,21 +93,21 @@ def get_total_records():
         return row["total"]
 
 
-# Reset numbering only when history becomes empty
+# Reset numbering when database becomes empty
 def reset_history_numbering(conn):
-    remaining = conn.execute("""
+    total = conn.execute("""
         SELECT COUNT(*)
         FROM prediction_history
     """).fetchone()[0]
 
-    if remaining == 0:
+    if total == 0:
         conn.execute("""
             DELETE FROM sqlite_sequence
             WHERE name = 'prediction_history'
         """)
 
 
-# Delete individual record
+# Delete one record
 def delete_record(record_id):
     with get_connection() as conn:
 
@@ -114,7 +120,7 @@ def delete_record(record_id):
         conn.commit()
 
 
-# Delete all history
+# Delete all records
 def delete_all_history():
     with get_connection() as conn:
 
@@ -126,5 +132,5 @@ def delete_all_history():
         conn.commit()
 
 
-# Automatically initialize database
+# Initialize database automatically
 initialize_database()

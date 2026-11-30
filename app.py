@@ -6,6 +6,7 @@ import hashlib
 import secrets
 import hmac
 import re
+import html
 
 from yield_prediction import predict_yield
 from fertilizer import fertilizer_plan
@@ -184,6 +185,8 @@ if not st.session_state.logged_in:
     st.markdown("""
     <style>
 
+    /* Login Background */
+
     .stApp {
         background: linear-gradient(
             135deg,
@@ -191,6 +194,7 @@ if not st.session_state.logged_in:
             #123D2A 50%,
             #1B573B 100%
         ) !important;
+
         color: #FFFFFF !important;
     }
 
@@ -199,6 +203,8 @@ if not st.session_state.logged_in:
         padding-top: 3rem;
         padding-bottom: 3rem;
     }
+
+    /* Login Heading */
 
     .auth-heading {
         text-align: center;
@@ -220,6 +226,8 @@ if not st.session_state.logged_in:
         font-size: 58px;
         margin-bottom: 5px;
     }
+
+    /* Login Form */
 
     div[data-testid="stForm"] {
         background: #FFFFFF !important;
@@ -250,11 +258,6 @@ if not st.session_state.logged_in:
         -webkit-text-fill-color: #84918A !important;
     }
 
-    div[data-testid="stTextInput"] input:focus {
-        border: 1px solid #24764B !important;
-        box-shadow: 0 0 0 1px #24764B !important;
-    }
-
     div[data-testid="stFormSubmitButton"] button {
         background: #176B45 !important;
         color: #FFFFFF !important;
@@ -267,10 +270,6 @@ if not st.session_state.logged_in:
 
     div[data-testid="stFormSubmitButton"] button p {
         color: #FFFFFF !important;
-    }
-
-    div[data-testid="stFormSubmitButton"] button:hover {
-        background: #105435 !important;
     }
 
     .stRadio label,
@@ -524,14 +523,14 @@ if not st.session_state.logged_in:
 st.markdown("""
 <style>
 
-/* Main background */
+/* ==================================
+   MAIN BACKGROUND
+================================== */
 
 .stApp {
     background-color: #F4F8F5 !important;
     color: #000000 !important;
 }
-
-/* Main layout */
 
 .block-container {
     max-width: 1250px;
@@ -539,7 +538,25 @@ st.markdown("""
     padding-bottom: 3rem;
 }
 
-/* General text */
+/* ==================================
+   HIDE STREAMLIT TOOLBAR
+================================== */
+
+[data-testid="stToolbar"],
+[data-testid="stDecoration"],
+[data-testid="stStatusWidget"],
+#MainMenu,
+footer {
+    display: none !important;
+}
+
+header[data-testid="stHeader"] {
+    background: transparent !important;
+}
+
+/* ==================================
+   GENERAL TEXT
+================================== */
 
 .stApp p,
 .stApp li,
@@ -551,23 +568,39 @@ st.markdown("""
     color: #000000;
 }
 
-/* Welcome text */
+/* ==================================
+   WELCOME HEADER
+================================== */
+
+.welcome-container {
+    background: #FFFFFF;
+    border: 1px solid #DCE8DF;
+    border-radius: 14px;
+    padding: 12px 20px;
+    min-height: 58px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+}
 
 .welcome-text {
     color: #174B31 !important;
     font-size: 20px;
-    font-weight: 700;
+    font-weight: 750;
 }
 
-/* Buttons */
+/* ==================================
+   BUTTONS
+================================== */
 
 .stButton > button {
     background-color: #176B45 !important;
     color: #FFFFFF !important;
     border: none !important;
-    border-radius: 8px !important;
-    font-weight: 600 !important;
-    min-height: 42px;
+    border-radius: 9px !important;
+    font-weight: 700 !important;
+    min-height: 48px !important;
 }
 
 .stButton > button p,
@@ -577,7 +610,6 @@ st.markdown("""
 
 .stButton > button:hover {
     background-color: #105435 !important;
-    color: #FFFFFF !important;
 }
 
 /* ==================================
@@ -618,7 +650,9 @@ st.markdown("""
     font-weight: 600 !important;
 }
 
-/* Selectbox */
+/* ==================================
+   SELECTBOX
+================================== */
 
 .stSelectbox div[data-baseweb="select"],
 .stMultiSelect div[data-baseweb="select"] {
@@ -644,26 +678,16 @@ div[data-baseweb="menu"] * {
     color: #000000 !important;
 }
 
-/* Radio */
+/* ==================================
+   RADIO AND CHECKBOX
+================================== */
 
 .stRadio label,
 .stRadio p,
-.stRadio span {
-    color: #000000 !important;
-}
-
-/* Checkbox */
-
+.stRadio span,
 .stCheckbox label,
 .stCheckbox p,
 .stCheckbox span {
-    color: #000000 !important;
-}
-
-/* Slider */
-
-.stSlider p,
-.stSlider label {
     color: #000000 !important;
 }
 
@@ -716,33 +740,46 @@ div[data-testid="stAlert"] span {
 }
 
 /* ==================================
-   FILE UPLOADER
+   DISEASE IMAGE UPLOADER
 ================================== */
 
 div[data-testid="stFileUploader"] {
-    background-color: #FFFFFF !important;
-    border: 1px dashed #94A3B8 !important;
-    border-radius: 10px !important;
-    padding: 12px !important;
+    background: #FFFFFF !important;
+    border: 2px dashed #78A88A !important;
+    border-radius: 14px !important;
+    padding: 20px !important;
 }
 
-div[data-testid="stFileUploader"] * {
+div[data-testid="stFileUploader"] section {
+    background: #FFFFFF !important;
+}
+
+div[data-testid="stFileUploader"] label,
+div[data-testid="stFileUploader"] p,
+div[data-testid="stFileUploader"] span,
+div[data-testid="stFileUploader"] small {
     color: #000000 !important;
 }
 
-/* Captions */
+div[data-testid="stFileUploader"] button {
+    background: #E8F5EC !important;
+    color: #000000 !important;
+    border: 1px solid #176B45 !important;
+    border-radius: 7px !important;
+    font-weight: 700 !important;
+}
 
-.stCaption {
+div[data-testid="stFileUploader"] button * {
     color: #000000 !important;
 }
 
-/* Divider */
-
-hr {
-    border-color: #D5E1D8 !important;
+div[data-testid="stFileUploader"] button:hover {
+    background: #D5EBDD !important;
 }
 
-/* History cards */
+/* ==================================
+   HISTORY CARDS
+================================== */
 
 div[data-testid="stVerticalBlockBorderWrapper"] {
     background-color: #FFFFFF !important;
@@ -751,12 +788,18 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     padding: 8px !important;
 }
 
-/* History text */
-
 .history-number {
     color: #176B45 !important;
     font-size: 21px;
     font-weight: 800;
+}
+
+/* ==================================
+   DIVIDER
+================================== */
+
+hr {
+    border-color: #D5E1D8 !important;
 }
 
 </style>
@@ -767,27 +810,22 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
 # 11. DASHBOARD HEADER
 # ==========================================
 
-header_left, header_right = st.columns([5, 1])
+header_left, header_right = st.columns(
+    [5, 1],
+    gap="medium"
+)
 
 with header_left:
 
+    safe_username = html.escape(
+        str(st.session_state.username)
+    )
+
     st.markdown(
         f"""
-        <div style="
-            background: #FFFFFF;
-            padding: 14px 20px;
-            border-radius: 12px;
-            border: 1px solid #DCE8DF;
-            min-height: 55px;
-            display: flex;
-            align-items: center;
-        ">
-            <span style="
-                color: #174B31;
-                font-size: 20px;
-                font-weight: 700;
-            ">
-                Welcome, {st.session_state.username} 👋
+        <div class="welcome-container">
+            <span class="welcome-text">
+                🌱 Welcome, {safe_username}!
             </span>
         </div>
         """,
@@ -808,12 +846,12 @@ with header_right:
 
         for key in list(st.session_state.keys()):
 
-            if (
-                key.startswith("confirm_")
-                or key.startswith("delete_")
-                or key.startswith("yes_")
-                or key.startswith("no_")
-            ):
+            if key.startswith((
+                "confirm_",
+                "delete_",
+                "yes_",
+                "no_"
+            )):
 
                 st.session_state.pop(key, None)
 
@@ -1024,9 +1062,10 @@ with tab3:
     )
 
     photo = st.file_uploader(
-        "Choose a leaf image",
+        "Upload Image",
         type=["jpg", "jpeg", "png"],
-        key="disease_leaf"
+        key="disease_leaf",
+        help="Upload a clear JPG, JPEG or PNG image of a crop leaf."
     )
 
     if photo:
@@ -1196,7 +1235,7 @@ with tab5:
 
     if history:
 
-        # Sort latest record first using database ID
+        # Latest analysis first
         history = sorted(
             history,
             key=lambda record: record["id"],

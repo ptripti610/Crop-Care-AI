@@ -4,9 +4,8 @@ import pandas as pd
 import sqlite3
 import hashlib
 import secrets
+import hmac
 import re
-import json
-from PIL import Image
 
 from yield_prediction import predict_yield
 from fertilizer import fertilizer_plan
@@ -33,118 +32,14 @@ st.set_page_config(
 
 
 # ==========================================
-# WHITE AND GREEN DESIGN
-# ==========================================
-
-st.markdown("""
-<style>
-
-.stApp {
-    background-color: #F5F9F5 !important;
-    color: #222222 !important;
-}
-
-header[data-testid="stHeader"] {
-    background-color: #F5F9F5 !important;
-}
-
-h1, h2, h3, h4 {
-    color: #236B3B !important;
-}
-
-p, label, span, div {
-    color: inherit;
-}
-
-div[data-testid="stTextInput"] label,
-div[data-testid="stNumberInput"] label,
-div[data-testid="stSelectbox"] label,
-div[data-testid="stFileUploader"] label {
-    color: #222222 !important;
-    font-weight: 600 !important;
-}
-
-div[data-testid="stTextInput"] input,
-div[data-testid="stNumberInput"] input {
-    background-color: #FFFFFF !important;
-    color: #222222 !important;
-    -webkit-text-fill-color: #222222 !important;
-    border: 1px solid #B7CFBC !important;
-    border-radius: 8px !important;
-    color-scheme: light !important;
-}
-
-div[data-testid="stTextInput"] input::placeholder {
-    color: #777777 !important;
-    -webkit-text-fill-color: #777777 !important;
-}
-
-div[data-testid="stSelectbox"] div[data-baseweb="select"] > div {
-    background-color: #FFFFFF !important;
-    color: #222222 !important;
-    border-color: #B7CFBC !important;
-}
-
-.stButton > button {
-    background-color: #278347 !important;
-    color: #FFFFFF !important;
-    border: none !important;
-    border-radius: 8px !important;
-    font-weight: 600 !important;
-    min-height: 42px;
-}
-
-.stButton > button p {
-    color: #FFFFFF !important;
-}
-
-.stButton > button:hover {
-    background-color: #1D6635 !important;
-}
-
-div[data-testid="stMetric"] {
-    background-color: #FFFFFF !important;
-    border: 1px solid #DCEBDD !important;
-    border-radius: 12px !important;
-    padding: 16px !important;
-}
-
-div[data-testid="stMetric"] label,
-div[data-testid="stMetricValue"] {
-    color: #222222 !important;
-}
-
-section[data-testid="stSidebar"] {
-    background-color: #FFFFFF !important;
-}
-
-div[data-testid="stForm"] {
-    background-color: #FFFFFF !important;
-    border: 1px solid #DCEBDD !important;
-    border-radius: 12px !important;
-    padding: 18px !important;
-}
-
-div[data-testid="stFileUploader"] {
-    background-color: #FFFFFF !important;
-}
-
-hr {
-    border-color: #DCEBDD !important;
-}
-
-</style>
-""", unsafe_allow_html=True)
-
-
-# ==========================================
-# USER DATABASE
+# USER AUTHENTICATION DATABASE
 # ==========================================
 
 AUTH_DB = "users.db"
 
 
 def create_user_table():
+
     conn = sqlite3.connect(AUTH_DB)
     cursor = conn.cursor()
 
@@ -162,71 +57,102 @@ def create_user_table():
     conn.close()
 
 
+create_user_table()
+
+
+# ==========================================
+# PASSWORD HASHING
+# ==========================================
+
 def hash_password(password, salt):
+
     return hashlib.pbkdf2_hmac(
         "sha256",
-        password.encode("utf-8"),
-        salt.encode("utf-8"),
+        password.encode(),
+        bytes.fromhex(salt),
         200000
     ).hex()
 
 
+# ==========================================
+# SIGNUP FUNCTION
+# ==========================================
+
 def register_user(username, email, password):
+
     conn = sqlite3.connect(AUTH_DB)
     cursor = conn.cursor()
 
-    cursor.execute(
-        "SELECT id FROM users WHERE username = ? OR email = ?",
-        (username, email)
-    )
-
-    if cursor.fetchone():
-        conn.close()
-        return False, "Username or email already exists."
-
-    salt = secrets.token_hex(16)
-    hashed_password = hash_password(password, salt)
-
     try:
+
+        salt = secrets.token_hex(16)
+
+        hashed_password = hash_password(
+            password,
+            salt
+        )
+
         cursor.execute("""
-            INSERT INTO users (username, email, password, salt)
+            INSERT INTO users
+            (username, email, password, salt)
             VALUES (?, ?, ?, ?)
-        """, (username, email, hashed_password, salt))
+        """, (
+            username,
+            email,
+            hashed_password,
+            salt
+        ))
 
         conn.commit()
-        conn.close()
 
         return True, "Account created successfully!"
 
     except sqlite3.IntegrityError:
+
+        return False, "Username or Email already exists!"
+
+    finally:
+
         conn.close()
-        return False, "Username or email already exists."
 
 
-def verify_user(identity, password):
+# ==========================================
+# LOGIN FUNCTION
+# ==========================================
+
+def authenticate_user(login_input, password):
+
     conn = sqlite3.connect(AUTH_DB)
     cursor = conn.cursor()
 
     cursor.execute("""
-        SELECT username, password, salt
+        SELECT id, username, password, salt
         FROM users
-        WHERE username = ? OR email = ?
-    """, (identity, identity))
+        WHERE LOWER(username) = LOWER(?)
+        OR LOWER(email) = LOWER(?)
+    """, (login_input, login_input))
 
     user = cursor.fetchone()
+
     conn.close()
 
     if user:
-        username, stored_password, salt = user
-        entered_password = hash_password(password, salt)
 
-        if secrets.compare_digest(entered_password, stored_password):
-            return True, username
+        user_id, username, stored_password, salt = user
 
-    return False, None
+        entered_password = hash_password(
+            password,
+            salt
+        )
 
+        if hmac.compare_digest(
+            entered_password,
+            stored_password
+        ):
 
-create_user_table()
+            return True, user_id, username
+
+    return False, None, None
 
 
 # ==========================================
@@ -239,252 +165,420 @@ if "logged_in" not in st.session_state:
 if "username" not in st.session_state:
     st.session_state.username = ""
 
+if "user_id" not in st.session_state:
+    st.session_state.user_id = None
+
 if "auth_page" not in st.session_state:
     st.session_state.auth_page = "Login"
 
-if "delete_confirm" not in st.session_state:
-    st.session_state.delete_confirm = None
 
-if "confirm_delete_all" not in st.session_state:
-    st.session_state.confirm_delete_all = False
+# ==========================================
+# AUTHENTICATION PAGE DESIGN
+# ==========================================
+
+st.markdown("""
+<style>
+
+.stApp {
+    background-color: #F7FAF7;
+}
+
+.block-container {
+    padding-top: 2rem;
+    max-width: 1200px;
+}
+
+.auth-card {
+    background: white;
+    padding: 30px;
+    border-radius: 18px;
+    border: 1px solid #DCE9DF;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+}
+
+.auth-title {
+    color: #164B32;
+    text-align: center;
+    font-size: 32px;
+    font-weight: 700;
+}
+
+.auth-subtitle {
+    color: #64748B;
+    text-align: center;
+    font-size: 15px;
+}
+
+div[data-testid="stTextInput"] input {
+    background-color: white !important;
+    color: #111827 !important;
+    border: 1px solid #CBD5E1 !important;
+    border-radius: 8px !important;
+}
+
+div[data-testid="stTextInput"] label {
+    color: #1F2937 !important;
+    font-weight: 600 !important;
+}
+
+.stButton > button {
+    background-color: #176B45;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    width: 100%;
+}
+
+.stButton > button:hover {
+    background-color: #104D32;
+    color: white;
+    border: none;
+}
+
+div[data-testid="stForm"] {
+    background: white;
+    border: 1px solid #E2E8F0;
+    padding: 20px;
+    border-radius: 12px;
+}
+
+</style>
+""", unsafe_allow_html=True)
 
 
 # ==========================================
-# BRAND HEADER
+# LOGIN AND SIGNUP PAGE
 # ==========================================
 
-def show_brand():
-    st.markdown(
-        """
-        <div style="
-            text-align:center;
-            padding:12px;
-            margin-bottom:15px;
-        ">
-            <h1 style="color:#278347; margin-bottom:0;">
+def authentication_page():
+
+    st.markdown("<br>", unsafe_allow_html=True)
+
+    left, center, right = st.columns([1, 1.2, 1])
+
+    with center:
+
+        st.markdown("""
+        <div class="auth-card">
+
+            <div class="auth-title">
                 🌱 Crop Care AI
-            </h1>
-            <p style="color:#333333; margin-top:5px;">
-                Smart Agriculture • Better Farming • Better Future
-            </p>
+            </div>
+
+            <div class="auth-subtitle">
+                Smart Farming, Better Future
+            </div>
+
         </div>
-        """,
-        unsafe_allow_html=True
-    )
+        """, unsafe_allow_html=True)
 
+        st.markdown("<br>", unsafe_allow_html=True)
 
-# ==========================================
-# SIGNUP PAGE
-# ==========================================
+        auth_choice = st.radio(
+            "Select Option",
+            ["Login", "Sign Up"],
+            horizontal=True,
+            key="auth_selection"
+        )
 
-def signup_page():
+        # ==================================
+        # LOGIN PAGE
+        # ==================================
 
-    show_brand()
+        if auth_choice == "Login":
 
-    st.markdown(
-        "<h3 style='text-align:center;color:#236B3B;'>Create Your Account</h3>",
-        unsafe_allow_html=True
-    )
+            st.subheader("Welcome Back!")
 
-    left, center, right = st.columns([1, 1.5, 1])
-
-    with center:
-        with st.form("signup_form"):
-
-            username = st.text_input(
-                "Username",
-                placeholder="Enter username"
+            st.write(
+                "Login to access your Crop Care AI dashboard."
             )
 
-            email = st.text_input(
-                "Email",
-                placeholder="Enter email address"
-            )
+            with st.form("login_form"):
 
-            password = st.text_input(
-                "Password",
-                type="password",
-                placeholder="Create password"
-            )
+                login_input = st.text_input(
+                    "Username or Email",
+                    placeholder="Enter username or email"
+                )
 
-            confirm_password = st.text_input(
-                "Confirm Password",
-                type="password",
-                placeholder="Confirm password"
-            )
+                login_password = st.text_input(
+                    "Password",
+                    type="password",
+                    placeholder="Enter your password"
+                )
 
-            submitted = st.form_submit_button(
-                "Create Account",
-                use_container_width=True
-            )
+                login_submit = st.form_submit_button(
+                    "Login",
+                    use_container_width=True
+                )
 
-            if submitted:
+                if login_submit:
 
-                username = username.strip()
-                email = email.strip().lower()
+                    if not login_input or not login_password:
 
-                if not username or not email or not password or not confirm_password:
-                    st.error("Please fill in all fields.")
+                        st.error(
+                            "Please enter username/email and password."
+                        )
 
-                elif not re.fullmatch(r"[A-Za-z0-9_]{3,30}", username):
-                    st.error(
-                        "Username must be 3-30 characters and contain only letters, numbers or underscores."
-                    )
-
-                elif not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
-                    st.error("Please enter a valid email address.")
-
-                elif len(password) < 8:
-                    st.error("Password must contain at least 8 characters.")
-
-                elif password != confirm_password:
-                    st.error("Passwords do not match.")
-
-                else:
-                    success, message = register_user(
-                        username, email, password
-                    )
-
-                    if success:
-                        st.success(message)
-                        st.session_state.auth_page = "Login"
-                        st.rerun()
                     else:
-                        st.error(message)
+
+                        success, user_id, username = authenticate_user(
+                            login_input.strip(),
+                            login_password
+                        )
+
+                        if success:
+
+                            st.session_state.logged_in = True
+                            st.session_state.user_id = user_id
+                            st.session_state.username = username
+
+                            st.success("Login successful!")
+
+                            st.rerun()
+
+                        else:
+
+                            st.error(
+                                "Invalid username/email or password."
+                            )
+
+        # ==================================
+        # SIGNUP PAGE
+        # ==================================
+
+        else:
+
+            st.subheader("Create Your Account")
+
+            st.write(
+                "Register to get started with Crop Care AI."
+            )
+
+            with st.form("signup_form"):
+
+                new_username = st.text_input(
+                    "Username",
+                    placeholder="Choose a username"
+                )
+
+                new_email = st.text_input(
+                    "Email",
+                    placeholder="Enter your email address"
+                )
+
+                new_password = st.text_input(
+                    "Password",
+                    type="password",
+                    placeholder="Create a password"
+                )
+
+                confirm_password = st.text_input(
+                    "Confirm Password",
+                    type="password",
+                    placeholder="Re-enter your password"
+                )
+
+                signup_submit = st.form_submit_button(
+                    "Create Account",
+                    use_container_width=True
+                )
+
+                if signup_submit:
+
+                    if not all([
+                        new_username,
+                        new_email,
+                        new_password,
+                        confirm_password
+                    ]):
+
+                        st.error(
+                            "Please fill in all the fields."
+                        )
+
+                    elif not re.match(
+                        r"^[A-Za-z0-9_]{3,30}$",
+                        new_username
+                    ):
+
+                        st.error(
+                            "Username must contain 3-30 letters, numbers or underscores."
+                        )
+
+                    elif not re.match(
+                        r"^[^@\s]+@[^@\s]+\.[^@\s]+$",
+                        new_email
+                    ):
+
+                        st.error(
+                            "Please enter a valid email address."
+                        )
+
+                    elif len(new_password) < 6:
+
+                        st.error(
+                            "Password must be at least 6 characters long."
+                        )
+
+                    elif new_password != confirm_password:
+
+                        st.error(
+                            "Passwords do not match!"
+                        )
+
+                    else:
+
+                        success, message = register_user(
+                            new_username.strip(),
+                            new_email.strip().lower(),
+                            new_password
+                        )
+
+                        if success:
+
+                            st.success(
+                                "Account created successfully! Please login."
+                            )
+
+                        else:
+
+                            st.error(message)
 
         st.markdown(
-            "<p style='text-align:center;color:#222222;'>Already have an account?</p>",
+            "<p style='text-align:center;color:#64748B;'>"
+            "© Crop Care AI | Smart Agriculture Support"
+            "</p>",
             unsafe_allow_html=True
         )
 
-        if st.button("Go to Login", use_container_width=True):
-            st.session_state.auth_page = "Login"
-            st.rerun()
-
 
 # ==========================================
-# LOGIN PAGE
-# ==========================================
-
-def login_page():
-
-    show_brand()
-
-    st.markdown(
-        "<h3 style='text-align:center;color:#236B3B;'>Welcome Back</h3>",
-        unsafe_allow_html=True
-    )
-
-    left, center, right = st.columns([1, 1.5, 1])
-
-    with center:
-
-        with st.form("login_form"):
-
-            identity = st.text_input(
-                "Username or Email",
-                placeholder="Enter username or email"
-            )
-
-            password = st.text_input(
-                "Password",
-                type="password",
-                placeholder="Enter password"
-            )
-
-            submitted = st.form_submit_button(
-                "Login",
-                use_container_width=True
-            )
-
-            if submitted:
-
-                if not identity.strip() or not password:
-                    st.error("Please enter username/email and password.")
-
-                else:
-                    success, username = verify_user(
-                        identity.strip(), password
-                    )
-
-                    if success:
-                        st.session_state.logged_in = True
-                        st.session_state.username = username
-                        st.rerun()
-                    else:
-                        st.error("Invalid username/email or password.")
-
-        st.markdown(
-            "<p style='text-align:center;color:#222222;'>Don't have an account?</p>",
-            unsafe_allow_html=True
-        )
-
-        if st.button("Create New Account", use_container_width=True):
-            st.session_state.auth_page = "Signup"
-            st.rerun()
-
-
-# ==========================================
-# AUTHENTICATION CHECK
+# CHECK LOGIN
 # ==========================================
 
 if not st.session_state.logged_in:
 
-    if st.session_state.auth_page == "Signup":
-        signup_page()
-    else:
-        login_page()
+    authentication_page()
 
     st.stop()
 
 
 # ==========================================
-# LOGGED IN DASHBOARD
+# MAIN DASHBOARD STYLING
 # ==========================================
 
-with st.sidebar:
+st.markdown("""
+<style>
 
-    st.markdown("## 🌱 Crop Care AI")
+div[data-testid="stMetric"],
+div[data-testid="stAlert"] {
+    background-color: #F1F5F9 !important;
+    border: 1px solid #64748B !important;
+    border-radius: 10px !important;
+}
 
-    st.write("Welcome,", st.session_state.username)
+div[data-testid="stMetric"] label,
+div[data-testid="stMetric"] [data-testid="stMetricValue"],
+div[data-testid="stAlert"] p {
+    color: #111827 !important;
+    font-weight: 700 !important;
+}
 
-    st.divider()
+div[data-testid="stMetric"] [data-testid="stMetricValue"] {
+    font-size: 24px !important;
+}
 
-    if st.button("Logout", use_container_width=True):
+.main {
+    background: #f7faf7;
+}
+
+.block-container {
+    padding-top: 2rem;
+    max-width: 1200px;
+}
+
+.hero {
+    padding: 1.5rem 1.8rem;
+    border-radius: 18px;
+    background: linear-gradient(110deg, #123c2b, #2d7650);
+    color: white;
+}
+
+.hero h1 {
+    color: white;
+    margin-bottom: .2rem;
+}
+
+.hero p {
+    color: #e4f4e9;
+    font-size: 1.05rem;
+}
+
+div[data-testid="stMetric"] {
+    background: white;
+    padding: 1rem;
+    border: 1px solid #e3eee5;
+    border-radius: 14px;
+}
+
+div[data-testid="stDataFrame"] {
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+
+# ==========================================
+# USER HEADER AND LOGOUT
+# ==========================================
+
+user_col, logout_col = st.columns([5, 1])
+
+with user_col:
+
+    st.markdown(
+        f"### 👋 Welcome, {st.session_state.username}"
+    )
+
+with logout_col:
+
+    if st.button("Logout", key="logout_button"):
+
         st.session_state.logged_in = False
         st.session_state.username = ""
+        st.session_state.user_id = None
         st.session_state.auth_page = "Login"
+
         st.rerun()
 
 
-show_brand()
+# ==========================================
+# MAIN HEADING
+# ==========================================
 
-st.markdown(
-    f"<p style='text-align:center;color:#333333;'>Welcome, {st.session_state.username}! Manage your smart farming activities below.</p>",
-    unsafe_allow_html=True
-)
+st.markdown("""
+<div class="hero">
 
-# Dashboard metrics
-try:
-    total_records = get_total_records()
-except Exception:
-    total_records = 0
+    <h1>🌱 Crop Care AI</h1>
 
-m1, m2 = st.columns(2)
+    <p>
+    Practical, data-driven support for smarter farming decisions.
+    </p>
 
-with m1:
-    st.metric("Total Predictions", total_records)
-
-with m2:
-    st.metric("Account", "Active")
+</div>
+""", unsafe_allow_html=True)
 
 
 # ==========================================
-# DASHBOARD TABS
+# APPLICATION TABS
 # ==========================================
 
 tab1, tab2, tab3, tab4, tab5 = st.tabs([
-    "🌾 Yield Prediction",
+    "📊 Yield Prediction",
     "🧪 Fertilizer Guide",
     "🍃 Disease Check",
     "ℹ️ About",
@@ -493,63 +587,58 @@ tab1, tab2, tab3, tab4, tab5 = st.tabs([
 
 
 # ==========================================
-# TAB 1 - YIELD PREDICTION
+# TAB 1: YIELD PREDICTION
 # ==========================================
 
 with tab1:
 
-    st.subheader("🌾 Crop Yield Prediction")
+    st.subheader("Estimate crop yield")
 
-    st.write("Enter the farming details to predict crop yield.")
+    c1, c2, c3 = st.columns(3)
 
-    with st.form("yield_form"):
+    with c1:
 
-        col1, col2 = st.columns(2)
-
-        with col1:
-            crop = st.selectbox(
-                "Select Crop",
-                ["Wheat", "Rice", "Maize", "Soybean", "Cotton", "Sugarcane"]
-            )
-
-            rainfall = st.number_input(
-                "Rainfall (mm)",
-                min_value=0.0,
-                value=800.0
-            )
-
-            temperature = st.number_input(
-                "Temperature (°C)",
-                min_value=-10.0,
-                max_value=60.0,
-                value=25.0
-            )
-
-        with col2:
-            soil = st.selectbox(
-                "Soil Type",
-                ["Loamy", "Clay", "Sandy", "Black", "Red", "Alluvial"]
-            )
-
-            irrigation = st.selectbox(
-                "Irrigation",
-                ["Rainfed", "Irrigated"]
-            )
-
-            area = st.number_input(
-                "Land Area (Hectares)",
-                min_value=0.01,
-                value=1.0
-            )
-
-        predict_button = st.form_submit_button(
-            "Predict Yield",
-            use_container_width=True
+        crop = st.selectbox(
+            "Crop",
+            ["Wheat", "Rice", "Maize", "Soybean", "Cotton", "Potato"]
         )
 
-    if predict_button:
+        rainfall = st.slider(
+            "Annual rainfall (mm)",
+            200, 2500, 900, 50
+        )
+
+    with c2:
+
+        temperature = st.slider(
+            "Average temperature (°C)",
+            5, 40, 25
+        )
+
+        soil = st.selectbox(
+            "Soil type",
+            ["Loamy", "Clay", "Sandy", "Black", "Alluvial"]
+        )
+
+    with c3:
+
+        area = st.number_input(
+            "Farm area (hectares)",
+            min_value=0.1,
+            max_value=10000.0,
+            value=1.0,
+            step=0.1
+        )
+
+        irrigation = st.selectbox(
+            "Irrigation",
+            ["Rainfed", "Limited", "Good"]
+        )
+
+    if st.button("Predict yield", type="primary"):
 
         try:
+
             result = predict_yield(
                 crop,
                 rainfall,
@@ -559,208 +648,235 @@ with tab1:
                 area
             )
 
-            st.success("Prediction completed successfully!")
-
-            c1, c2 = st.columns(2)
-
-            with c1:
-                st.metric(
-                    "Yield per Hectare",
-                    f"{result['yield_per_hectare']}"
-                )
-
-            with c2:
-                st.metric(
-                    "Total Production",
-                    f"{result['total_tonnes']}"
-                )
-
-            st.info(result["explanation"])
-
             save_record(
                 feature="Yield Prediction",
                 input_data={
-                    "crop": crop,
-                    "rainfall": rainfall,
-                    "temperature": temperature,
-                    "soil": soil,
-                    "irrigation": irrigation,
-                    "area": area
+                    "Crop": crop,
+                    "Rainfall": rainfall,
+                    "Temperature": temperature,
+                    "Soil Type": soil,
+                    "Farm Area": area,
+                    "Irrigation": irrigation
                 },
-                result=result
+                result=(
+                    f"Yield: {result['yield_per_hectare']:.2f} tonnes/ha, "
+                    f"Total Production: {result['total_tonnes']:.2f} tonnes"
+                )
             )
 
-            st.toast("Prediction saved to history.")
+            a, b = st.columns(2)
+
+            a.metric(
+                "Estimated yield",
+                f"{result['yield_per_hectare']:.2f} tonnes/ha"
+            )
+
+            b.metric(
+                "Estimated total production",
+                f"{result['total_tonnes']:.2f} tonnes"
+            )
+
+            st.caption(result["explanation"])
+
+            st.success(
+                "Prediction saved to history successfully!"
+            )
 
         except Exception as e:
+
             st.error(f"Prediction error: {e}")
 
 
 # ==========================================
-# TAB 2 - FERTILIZER GUIDE
+# TAB 2: FERTILIZER GUIDE
 # ==========================================
 
 with tab2:
 
-    st.subheader("🧪 Fertilizer Recommendation Guide")
+    st.subheader("Basic fertilizer planning guide")
 
-    st.write("Select your crop and soil type to get fertilizer guidance.")
+    st.write(
+        "General educational guidance only. "
+        "Confirm exact doses with a soil test and local agriculture officer."
+    )
 
-    with st.form("fertilizer_form"):
+    crop_f = st.selectbox(
+        "Select crop",
+        ["Wheat", "Rice", "Maize", "Soybean", "Cotton", "Potato"],
+        key="fert_crop"
+    )
 
-        crop_f = st.selectbox(
-            "Select Crop",
-            ["Wheat", "Rice", "Maize", "Soybean", "Cotton", "Sugarcane"],
-            key="fert_crop"
-        )
+    soil_f = st.selectbox(
+        "Select soil",
+        ["Loamy", "Clay", "Sandy", "Black", "Alluvial"],
+        key="fert_soil"
+    )
 
-        soil_f = st.selectbox(
-            "Select Soil Type",
-            ["Loamy", "Clay", "Sandy", "Black", "Red", "Alluvial"],
-            key="fert_soil"
-        )
-
-        fertilizer_button = st.form_submit_button(
-            "Get Fertilizer Guide",
-            use_container_width=True
-        )
-
-    if fertilizer_button:
+    if st.button("Show fertilizer guidance"):
 
         try:
-            fertilizer_result = fertilizer_plan(crop_f, soil_f)
 
-            st.success("Fertilizer guidance generated!")
+            fertilizer_result = fertilizer_plan(
+                crop_f,
+                soil_f
+            )
 
             guidance = fertilizer_result["guidance"]
-
-            st.markdown("### Recommended Guidance")
-            st.write(guidance)
 
             save_record(
                 feature="Fertilizer Guide",
                 input_data={
-                    "crop": crop_f,
-                    "soil": soil_f
+                    "Crop": crop_f,
+                    "Soil Type": soil_f
                 },
                 result=guidance
             )
 
-            st.toast("Fertilizer guide saved to history.")
+            st.write(guidance)
+
+            st.success(
+                "Fertilizer guidance saved to history!"
+            )
 
         except Exception as e:
+
             st.error(f"Fertilizer error: {e}")
 
 
 # ==========================================
-# TAB 3 - DISEASE CHECK
+# TAB 3: DISEASE CHECK
 # ==========================================
 
 with tab3:
 
-    st.subheader("🍃 Plant Disease Detection")
+    st.subheader("AI Crop Disease Detection")
 
-    st.write("Upload a leaf image to check for possible plant diseases.")
+    st.write(
+        "Upload a clear photo of one crop leaf."
+    )
 
     photo = st.file_uploader(
-        "Upload Leaf Image",
-        type=["jpg", "jpeg", "png"]
+        "Choose a leaf image",
+        type=["jpg", "jpeg", "png"],
+        key="disease_leaf"
     )
 
     if photo:
 
-        image = Image.open(photo).convert("RGB")
-
         st.image(
-            image,
-            caption="Uploaded Leaf Image",
-            width=300
+            photo,
+            caption="Uploaded leaf image"
         )
 
-        if st.button("Check Disease", use_container_width=True):
+        if st.button(
+            "Analyze leaf",
+            type="primary"
+        ):
 
             try:
-                with st.spinner("Analyzing leaf image..."):
 
-                    disease_result = inspect_leaf(image)
+                with st.spinner("Analyzing leaf..."):
 
-                if disease_result["success"]:
+                    disease_result = inspect_leaf(photo)
 
-                    st.success("Image analysis completed!")
+                if disease_result.get("success"):
 
-                    st.write("**Crop:**", disease_result["crop"])
-                    st.write("**Disease:**", disease_result["disease"])
+                    st.success(
+                        "AI screening completed!"
+                    )
 
-                    confidence = float(
-                        disease_result["confidence"]
+                    st.metric(
+                        "Detected crop",
+                        disease_result["crop"]
+                    )
+
+                    st.metric(
+                        "Predicted condition",
+                        disease_result["disease"]
                     )
 
                     st.metric(
                         "Confidence",
-                        f"{confidence:.2f}%"
+                        f'{disease_result["confidence"]:.2%}'
                     )
 
-                    if disease_result.get("top_predictions"):
-                        st.markdown("### Top Predictions")
-                        st.write(disease_result["top_predictions"])
+                    st.subheader("Top predictions")
+
+                    for item in disease_result["top_predictions"]:
+
+                        st.write(
+                            f'{item["label"]}: '
+                            f'{item["confidence"]:.2%}'
+                        )
 
                     save_record(
                         feature="Disease Check",
                         input_data={
-                            "crop": disease_result["crop"]
+                            "Detected Crop": disease_result["crop"],
+                            "Disease": disease_result["disease"]
                         },
-                        result=disease_result["disease"],
-                        confidence=confidence,
+                        result=(
+                            f'{disease_result["crop"]} - '
+                            f'{disease_result["disease"]}'
+                        ),
+                        confidence=float(
+                            disease_result["confidence"]
+                        ),
                         image_name=photo.name
                     )
 
-                    st.toast("Disease check saved to history.")
+                    st.success(
+                        "Disease prediction saved to history!"
+                    )
 
                 else:
-                    st.error(
+
+                    st.error("Prediction failed")
+
+                    st.code(
                         disease_result.get(
                             "error",
-                            "Unable to analyze image."
+                            "Unknown error"
                         )
                     )
 
             except Exception as e:
-                st.error(f"Disease detection error: {e}")
+
+                st.error(
+                    f"Disease detection error: {e}"
+                )
 
 
 # ==========================================
-# TAB 4 - ABOUT
+# TAB 4: ABOUT
 # ==========================================
 
 with tab4:
 
-    st.subheader("About Crop Care AI")
+    st.subheader("🌾 About Crop Care AI")
 
-    st.write("""
-    Crop Care AI is a smart agriculture application designed to help
-    farmers make better farming decisions with the help of Artificial
-    Intelligence and Machine Learning.
-    """)
+    st.write(
+        "Crop Care AI is an agriculture support application "
+        "designed to help farmers make informed decisions about "
+        "crop selection, crop health, and fertilizer management."
+    )
 
-    st.markdown("### Main Features")
+    st.markdown("### 🌱 Key Features")
 
     st.markdown("""
-    - **Yield Prediction:** Predicts expected crop production.
-    - **Fertilizer Guide:** Provides fertilizer recommendations.
-    - **Disease Check:** Helps identify possible plant diseases from leaf images.
-    - **Prediction History:** Stores and displays previous analyses.
+    - **Crop Prediction:** Helps identify suitable crops based on available input parameters.
+    - **Fertilizer Guide:** Provides general fertilizer guidance for selected crops.
+    - **Crop Disease Detection:** Provides an image upload interface for crop disease analysis.
+    - **Smart Agriculture Support:** Aims to make agricultural information easier to access.
     """)
 
-    st.markdown("### Technologies Used")
-
-    st.write("""
-    Python, Streamlit, Machine Learning, SQLite, Pandas and AI-based
-    image analysis.
-    """)
+    st.caption(
+        "Crop Care AI – Smart Farming, Better Future 🌱"
+    )
 
 
 # ==========================================
-# TAB 5 - PREDICTION HISTORY
+# TAB 5: PREDICTION HISTORY
 # ==========================================
 
 with tab5:
@@ -771,112 +887,210 @@ with tab5:
 
     if history:
 
-        st.write(f"Total Records: {len(history)}")
+        st.write(
+            f"Total Records: {len(history)}"
+        )
 
-        # Download history
         history_df = pd.DataFrame(history)
 
-        csv_data = history_df.to_csv(index=False).encode("utf-8")
+        history_df = history_df.rename(columns={
+            "id": "ID",
+            "feature": "Feature",
+            "result": "Result",
+            "created_at": "Date",
+            "confidence": "Confidence"
+        })
 
-        st.download_button(
-            "Download History CSV",
-            data=csv_data,
-            file_name="crop_care_history.csv",
-            mime="text/csv"
+        display_columns = [
+            col for col in [
+                "ID",
+                "Feature",
+                "Result",
+                "Date",
+                "Confidence"
+            ]
+            if col in history_df.columns
+        ]
+
+        history_df = history_df[display_columns]
+
+        st.dataframe(
+            history_df,
+            use_container_width=True,
+            hide_index=True,
+            height=350,
+            column_config={
+
+                "ID": st.column_config.NumberColumn(
+                    "ID",
+                    width="small"
+                ),
+
+                "Feature": st.column_config.TextColumn(
+                    "Feature",
+                    width="medium"
+                ),
+
+                "Result": st.column_config.TextColumn(
+                    "Result",
+                    width="large"
+                ),
+
+                "Date": st.column_config.TextColumn(
+                    "Date & Time",
+                    width="medium"
+                ),
+
+                "Confidence": st.column_config.NumberColumn(
+                    "Confidence",
+                    width="small",
+                    format="%.2f"
+                )
+            }
+        )
+
+        st.caption(
+            "Scroll horizontally to view all columns if needed."
         )
 
         st.divider()
 
-        # Delete all option
-        if st.button("🗑️ Delete All History", key="delete_all_btn"):
-            st.session_state.confirm_delete_all = True
+        # ==================================
+        # DELETE INDIVIDUAL RECORD
+        # ==================================
 
-        if st.session_state.confirm_delete_all:
+        st.markdown(
+            "### 🗑️ Delete Individual Record"
+        )
 
-            st.warning("Are you sure you want to delete all history?")
+        record_ids = [
+            record["id"] for record in history
+        ]
 
-            yes_col, no_col = st.columns(2)
+        selected_id = st.selectbox(
+            "Select Record ID to delete",
+            record_ids,
 
-            with yes_col:
-                if st.button("Yes, Delete All", key="confirm_all"):
-                    delete_all_history()
-                    st.session_state.confirm_delete_all = False
-                    st.session_state.delete_confirm = None
-                    st.success("All history deleted.")
+            format_func=lambda x: (
+                f"Record #{x} - "
+                f"{next(
+                    (r['feature'] for r in history if r['id'] == x),
+                    'Record'
+                )}"
+            ),
+
+            key="selected_history_id"
+        )
+
+        if st.button(
+            "🗑️ Delete Selected Record"
+        ):
+
+            st.session_state["confirm_delete_record"] = selected_id
+
+        if "confirm_delete_record" in st.session_state:
+
+            confirm_id = st.session_state[
+                "confirm_delete_record"
+            ]
+
+            st.warning(
+                f"Are you sure you want to delete Record #{confirm_id}?"
+            )
+
+            yes, no = st.columns(2)
+
+            with yes:
+
+                if st.button(
+                    "Yes, Delete",
+                    key="confirm_single_delete"
+                ):
+
+                    delete_record(confirm_id)
+
+                    del st.session_state[
+                        "confirm_delete_record"
+                    ]
+
+                    st.success(
+                        "Record deleted successfully!"
+                    )
+
                     st.rerun()
 
-            with no_col:
-                if st.button("Cancel", key="cancel_all"):
-                    st.session_state.confirm_delete_all = False
+            with no:
+
+                if st.button(
+                    "Cancel",
+                    key="cancel_single_delete"
+                ):
+
+                    del st.session_state[
+                        "confirm_delete_record"
+                    ]
+
                     st.rerun()
 
         st.divider()
 
-        # Individual history records
-        for record in history:
+        # ==================================
+        # DELETE ALL HISTORY
+        # ==================================
 
-            with st.container(border=True):
+        st.markdown(
+            "### Delete All History"
+        )
 
-                st.markdown(
-                    f"**{record.get('feature', 'Prediction')}**"
-                )
+        if st.button(
+            "🗑️ Delete All History"
+        ):
 
-                st.caption(
-                    f"Date: {record.get('created_at', 'Not available')}"
-                )
+            st.session_state["confirm_delete_all"] = True
 
-                result_value = record.get("result", "")
+        if st.session_state.get(
+            "confirm_delete_all",
+            False
+        ):
 
-                st.write("**Analysis Result:**")
+            st.warning(
+                "Are you sure you want to permanently delete all history?"
+            )
 
-                if isinstance(result_value, (dict, list)):
-                    st.json(result_value)
-                else:
-                    st.write(result_value)
+            yes, no = st.columns(2)
 
-                if record.get("confidence") is not None:
-                    st.write(
-                        f"Confidence: {record['confidence']}"
-                    )
-
-                if record.get("image_name"):
-                    st.caption(
-                        f"Image: {record['image_name']}"
-                    )
-
-                record_id = record["id"]
+            with yes:
 
                 if st.button(
-                    "Delete This Record",
-                    key=f"delete_{record_id}"
+                    "Yes, Delete All"
                 ):
-                    st.session_state.delete_confirm = record_id
+
+                    delete_all_history()
+
+                    st.session_state[
+                        "confirm_delete_all"
+                    ] = False
+
+                    st.success(
+                        "All history deleted!"
+                    )
+
                     st.rerun()
 
-                if st.session_state.delete_confirm == record_id:
+            with no:
 
-                    st.warning("Delete this particular record?")
+                if st.button(
+                    "Cancel Delete All"
+                ):
 
-                    d1, d2 = st.columns(2)
+                    st.session_state[
+                        "confirm_delete_all"
+                    ] = False
 
-                    with d1:
-                        if st.button(
-                            "Confirm Delete",
-                            key=f"confirm_{record_id}"
-                        ):
-                            delete_record(record_id)
-                            st.session_state.delete_confirm = None
-                            st.success("Record deleted.")
-                            st.rerun()
-
-                    with d2:
-                        if st.button(
-                            "Cancel",
-                            key=f"cancel_{record_id}"
-                        ):
-                            st.session_state.delete_confirm = None
-                            st.rerun()
+                    st.rerun()
 
     else:
 
-        st.info("No prediction history available yet.")
+        st.info(
+            "No history available yet."
+        )

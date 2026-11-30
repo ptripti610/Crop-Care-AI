@@ -1,49 +1,87 @@
 
-# ==========================================
-# CUSTOM STYLING - WHITE & GREEN
-# ==========================================
+# ==============================
+# IMPORTS
+# ==============================
+
+import streamlit as st
+import pandas as pd
+import sqlite3
+import hashlib
+import secrets
+import re
+
+from yield_prediction import predict_yield
+from fertilizer import fertilizer_plan
+from disease_detection import inspect_leaf
+
+from database import (
+    save_record,
+    get_all_history,
+    get_total_records,
+    delete_all_history,
+    delete_record
+)
+
+
+# ==============================
+# PAGE CONFIGURATION
+# ==============================
+
+st.set_page_config(
+    page_title="Crop Care AI",
+    page_icon="🌱",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+
+# ==============================
+# CUSTOM STYLING
+# ==============================
 
 st.markdown("""
 <style>
 
-/* Main background */
+/* Main Background */
 .stApp {
     background-color: #F5F9F5 !important;
-}
-
-/* Login and Signup headings */
-h1, h2, h3, h4 {
-    color: #205C37 !important;
-}
-
-/* Input labels */
-.stTextInput label {
     color: #263D2E !important;
+}
+
+/* Headings */
+h1, h2, h3 {
+    color: #236B3B !important;
+}
+
+/* Input Labels */
+div[data-testid="stTextInput"] label {
+    color: #245C35 !important;
     font-weight: 600 !important;
 }
 
-/* Input boxes */
-.stTextInput input {
+/* Input Boxes */
+div[data-testid="stTextInput"] input {
     background-color: #FFFFFF !important;
-    color: #1F2937 !important;
-    border: 1px solid #C8DCCB !important;
+    color: #263D2E !important;
+    -webkit-text-fill-color: #263D2E !important;
+    border: 1px solid #A8C9AE !important;
     border-radius: 8px !important;
-    -webkit-text-fill-color: #1F2937 !important;
+    color-scheme: light !important;
 }
 
-/* Input placeholder */
-.stTextInput input::placeholder {
-    color: #89968D !important;
-    opacity: 1 !important;
+/* Placeholder */
+div[data-testid="stTextInput"] input::placeholder {
+    color: #888888 !important;
+    -webkit-text-fill-color: #888888 !important;
 }
 
-/* Input focus */
-.stTextInput input:focus {
+/* Input Focus */
+div[data-testid="stTextInput"] input:focus {
     border: 1px solid #278347 !important;
     box-shadow: 0 0 0 1px #278347 !important;
 }
 
-/* Login and Signup buttons */
+/* Buttons */
 .stButton > button {
     background-color: #278347 !important;
     color: #FFFFFF !important;
@@ -52,67 +90,131 @@ h1, h2, h3, h4 {
     font-weight: 600 !important;
 }
 
-/* Button hover */
 .stButton > button:hover {
-    background-color: #1D6335 !important;
+    background-color: #1E6938 !important;
     color: #FFFFFF !important;
 }
 
-/* Captions and normal text */
-.stMarkdown p,
+/* Captions */
 .stCaption {
-    color: #53665A;
+    color: #65796A !important;
 }
 
-/* Divider */
-hr {
-    border-color: #DCEBDD !important;
-}
-
-/* Main dashboard */
-.block-container {
-    padding-top: 2rem;
-    max-width: 1200px;
-}
-
-/* Dashboard hero */
-.hero {
-    padding: 1.5rem 1.8rem;
-    border-radius: 18px;
-    background: linear-gradient(110deg, #123c2b, #2d7650);
-    color: white;
-}
-
-.hero h1 {
-    color: white !important;
-    margin-bottom: .2rem;
-}
-
-.hero p {
-    color: #e4f4e9 !important;
-    font-size: 1.05rem;
-}
-
-/* Metric cards */
+/* Metric Cards */
 div[data-testid="stMetric"] {
     background-color: #FFFFFF !important;
-    padding: 1rem;
     border: 1px solid #DCEBDD !important;
-    border-radius: 14px;
+    padding: 15px !important;
+    border-radius: 12px !important;
 }
 
-div[data-testid="stMetric"] label,
-div[data-testid="stMetric"] [data-testid="stMetricValue"] {
-    color: #111827 !important;
-    font-weight: 700 !important;
-}
-
-/* History cards */
-div[data-testid="stDataFrame"] {
-    border: 1px solid #D1D5DB;
-    border-radius: 8px;
-    overflow: hidden;
+/* Sidebar */
+section[data-testid="stSidebar"] {
+    background-color: #FFFFFF !important;
 }
 
 </style>
 """, unsafe_allow_html=True)
+
+
+# ==============================
+# AUTHENTICATION DATABASE
+# ==============================
+
+AUTH_DB = "users.db"
+
+
+def create_user_table():
+    conn = sqlite3.connect(AUTH_DB)
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT UNIQUE NOT NULL,
+            email TEXT UNIQUE NOT NULL,
+            password TEXT NOT NULL,
+            salt TEXT NOT NULL
+        )
+    """)
+
+    conn.commit()
+    conn.close()
+
+
+create_user_table()
+
+
+# ==============================
+# PASSWORD SECURITY
+# ==============================
+
+def hash_password(password, salt):
+    return hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode(),
+        salt.encode(),
+        200000
+    ).hex()
+
+
+# ==============================
+# REGISTER USER
+# ==============================
+
+def register_user(username, email, password):
+
+    conn = sqlite3.connect(AUTH_DB)
+    cursor = conn.cursor()
+
+    cursor.execute(
+        "SELECT id FROM users WHERE username = ? OR email = ?",
+        (username, email)
+    )
+
+    existing_user = cursor.fetchone()
+
+    if existing_user:
+        conn.close()
+        return False, "Username or email already registered."
+
+    salt = secrets.token_hex(16)
+    hashed_password = hash_password(password, salt)
+
+    cursor.execute("""
+        INSERT INTO users (username, email, password, salt)
+        VALUES (?, ?, ?, ?)
+    """, (username, email, hashed_password, salt))
+
+    conn.commit()
+    conn.close()
+
+    return True, "Account created successfully!"
+
+
+# ==============================
+# VERIFY LOGIN
+# ==============================
+
+def verify_user(identity, password):
+
+    conn = sqlite3.connect(AUTH_DB)
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT username, password, salt
+        FROM users
+        WHERE username = ? OR email = ?
+    """, (identity, identity))
+
+    user = cursor.fetchone()
+    conn.close()
+
+    if user:
+        username, stored_password, salt = user
+        entered_password = hash_password(password, salt)
+
+        if secrets.compare_digest(entered_password, stored_password):
+            return True, username
+
+    return False, None

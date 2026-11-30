@@ -42,7 +42,6 @@ AUTH_DB = "users.db"
 def create_user_table():
 
     conn = sqlite3.connect(AUTH_DB)
-
     cursor = conn.cursor()
 
     cursor.execute("""
@@ -83,7 +82,6 @@ def hash_password(password, salt):
 def register_user(username, email, password):
 
     conn = sqlite3.connect(AUTH_DB)
-
     cursor = conn.cursor()
 
     try:
@@ -126,7 +124,6 @@ def register_user(username, email, password):
 def authenticate_user(login_input, password):
 
     conn = sqlite3.connect(AUTH_DB)
-
     cursor = conn.cursor()
 
     cursor.execute("""
@@ -140,7 +137,6 @@ def authenticate_user(login_input, password):
     ))
 
     user = cursor.fetchone()
-
     conn.close()
 
     if user:
@@ -177,15 +173,13 @@ if "user_id" not in st.session_state:
 
 
 # ==========================================
-# 7. PROFESSIONAL AUTHENTICATION CSS
+# 7. AUTHENTICATION CSS
 # ==========================================
 
 if not st.session_state.logged_in:
 
     st.markdown("""
     <style>
-
-    /* Full page background */
 
     .stApp {
         background: linear-gradient(
@@ -197,15 +191,11 @@ if not st.session_state.logged_in:
         color: #FFFFFF !important;
     }
 
-    /* Main container */
-
     .block-container {
         max-width: 1100px;
         padding-top: 3rem;
         padding-bottom: 3rem;
     }
-
-    /* Authentication heading */
 
     .auth-heading {
         text-align: center;
@@ -223,15 +213,11 @@ if not st.session_state.logged_in:
         margin-bottom: 25px;
     }
 
-    /* Logo area */
-
     .auth-logo {
         text-align: center;
         font-size: 58px;
         margin-bottom: 5px;
     }
-
-    /* Form card */
 
     div[data-testid="stForm"] {
         background: #FFFFFF !important;
@@ -241,8 +227,6 @@ if not st.session_state.logged_in:
         box-shadow: 0 12px 35px rgba(0,0,0,0.20) !important;
     }
 
-    /* Form labels */
-
     div[data-testid="stForm"] label,
     div[data-testid="stForm"] p,
     div[data-testid="stForm"] span {
@@ -250,11 +234,10 @@ if not st.session_state.logged_in:
         font-weight: 600 !important;
     }
 
-    /* Input boxes */
-
     div[data-testid="stTextInput"] input {
-        background: #F8FAF9 !important;
-        color: #17251D !important;
+        background: #FFFFFF !important;
+        color: #000000 !important;
+        -webkit-text-fill-color: #000000 !important;
         border: 1px solid #C8D5CC !important;
         border-radius: 8px !important;
         height: 45px !important;
@@ -262,16 +245,13 @@ if not st.session_state.logged_in:
 
     div[data-testid="stTextInput"] input::placeholder {
         color: #84918A !important;
+        -webkit-text-fill-color: #84918A !important;
     }
-
-    /* Input focus */
 
     div[data-testid="stTextInput"] input:focus {
         border: 1px solid #24764B !important;
         box-shadow: 0 0 0 1px #24764B !important;
     }
-
-    /* Login and Signup buttons */
 
     div[data-testid="stFormSubmitButton"] button {
         background: #176B45 !important;
@@ -291,8 +271,6 @@ if not st.session_state.logged_in:
         background: #105435 !important;
     }
 
-    /* Login Signup radio */
-
     .stRadio label,
     .stRadio p,
     .stRadio span {
@@ -300,13 +278,9 @@ if not st.session_state.logged_in:
         font-weight: 600 !important;
     }
 
-    /* Messages */
-
     div[data-testid="stAlert"] p {
         color: #17251D !important;
     }
-
-    /* Footer */
 
     .auth-footer {
         text-align: center;
@@ -320,7 +294,7 @@ if not st.session_state.logged_in:
 
 
 # ==========================================
-# 8. PROFESSIONAL LOGIN / SIGNUP PAGE
+# 8. LOGIN / SIGNUP PAGE
 # ==========================================
 
 def authentication_page():
@@ -473,9 +447,7 @@ def authentication_page():
                         confirm_password
                     ]):
 
-                        st.error(
-                            "Please fill in all fields."
-                        )
+                        st.error("Please fill in all fields.")
 
                     elif not re.fullmatch(
                         r"[A-Za-z0-9_]{3,30}",
@@ -503,9 +475,7 @@ def authentication_page():
 
                     elif new_password != confirm_password:
 
-                        st.error(
-                            "Passwords do not match!"
-                        )
+                        st.error("Passwords do not match!")
 
                     else:
 
@@ -556,7 +526,7 @@ st.markdown("""
 
 .stApp {
     background-color: #F4F8F5 !important;
-    color: #1F2937 !important;
+    color: #000000 !important;
 }
 
 /* Main layout */
@@ -567,46 +537,21 @@ st.markdown("""
     padding-bottom: 3rem;
 }
 
-/* All normal text */
+/* General text and output */
 
 .stApp p,
-.stApp label,
 .stApp li,
 .stApp h1,
 .stApp h2,
 .stApp h3,
-.stApp h4 {
-    color: #1F2937;
+.stApp h4,
+.stApp label,
+.stApp span,
+.stApp .stMarkdown {
+    color: #000000;
 }
 
-/* Hero section */
-
-.hero {
-    background: linear-gradient(
-        110deg,
-        #123C2B,
-        #28734D
-    );
-
-    padding: 28px 32px;
-    border-radius: 16px;
-    margin-bottom: 25px;
-    box-shadow: 0 5px 18px rgba(20,70,40,0.12);
-}
-
-.hero h1 {
-    color: #FFFFFF !important;
-    font-size: 34px;
-    margin-bottom: 8px;
-}
-
-.hero p {
-    color: #E4F4E9 !important;
-    font-size: 16px;
-    margin-bottom: 0;
-}
-
-/* User welcome */
+/* Welcome text */
 
 .welcome-text {
     color: #174B31 !important;
@@ -625,7 +570,8 @@ st.markdown("""
     min-height: 40px;
 }
 
-.stButton > button p {
+.stButton > button p,
+.stButton > button span {
     color: #FFFFFF !important;
 }
 
@@ -634,54 +580,114 @@ st.markdown("""
     color: #FFFFFF !important;
 }
 
-/* Input fields */
+/* ==================================
+   INPUT FIELDS - WHITE BACKGROUND
+   BLACK TEXT
+================================== */
+
+/* Text and number input */
 
 .stTextInput input,
-.stNumberInput input {
+.stNumberInput input,
+.stTextArea textarea,
+.stDateInput input,
+.stTimeInput input {
     background-color: #FFFFFF !important;
-    color: #111827 !important;
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
     border: 1px solid #CBD5E1 !important;
     border-radius: 8px !important;
 }
 
-/* Placeholder */
+/* Input placeholders */
 
-.stTextInput input::placeholder {
+.stTextInput input::placeholder,
+.stNumberInput input::placeholder,
+.stTextArea textarea::placeholder {
     color: #64748B !important;
+    -webkit-text-fill-color: #64748B !important;
+}
+
+/* Input labels */
+
+.stTextInput label,
+.stNumberInput label,
+.stTextArea label,
+.stDateInput label,
+.stTimeInput label,
+.stSelectbox label,
+.stMultiSelect label,
+.stFileUploader label,
+.stSlider label {
+    color: #000000 !important;
+    font-weight: 600 !important;
 }
 
 /* Selectbox */
 
-.stSelectbox div[data-baseweb="select"] {
+.stSelectbox div[data-baseweb="select"],
+.stMultiSelect div[data-baseweb="select"] {
+    background-color: #FFFFFF !important;
+    border: 1px solid #CBD5E1 !important;
+    border-radius: 8px !important;
+}
+
+/* Selected dropdown value */
+
+.stSelectbox div[data-baseweb="select"] *,
+.stMultiSelect div[data-baseweb="select"] * {
+    color: #000000 !important;
+}
+
+/* Dropdown menu */
+
+div[data-baseweb="popover"],
+div[data-baseweb="menu"],
+ul[data-testid="stSelectboxVirtualDropdown"] {
     background-color: #FFFFFF !important;
 }
 
-.stSelectbox div[data-baseweb="select"] * {
-    color: #111827 !important;
+div[data-baseweb="popover"] *,
+div[data-baseweb="menu"] * {
+    color: #000000 !important;
 }
 
-/* Select dropdown menu */
+/* Radio buttons */
 
-div[data-baseweb="popover"] {
-    background-color: #FFFFFF !important;
+.stRadio label,
+.stRadio p,
+.stRadio span {
+    color: #000000 !important;
 }
 
-div[data-baseweb="popover"] * {
-    color: #111827 !important;
+/* Checkbox */
+
+.stCheckbox label,
+.stCheckbox p,
+.stCheckbox span {
+    color: #000000 !important;
 }
 
 /* Slider */
 
 .stSlider p,
-.stSlider label {
-    color: #1F2937 !important;
+.stSlider label,
+.stSlider div {
+    color: #000000 !important;
 }
 
-/* Radio */
+/* ==================================
+   OUTPUT AND RESULT TEXT
+================================== */
 
-.stRadio label,
-.stRadio p {
-    color: #1F2937 !important;
+.stMarkdown p,
+.stMarkdown li,
+.stMarkdown h1,
+.stMarkdown h2,
+.stMarkdown h3,
+.stMarkdown h4,
+.stMarkdown strong {
+    color: #000000 !important;
 }
 
 /* Metrics */
@@ -697,27 +703,28 @@ div[data-testid="stMetric"] {
 div[data-testid="stMetric"] label,
 div[data-testid="stMetric"] [data-testid="stMetricValue"],
 div[data-testid="stMetric"] [data-testid="stMetricDelta"] {
-    color: #17251D !important;
+    color: #000000 !important;
     font-weight: 700 !important;
 }
 
 /* Alerts */
 
 div[data-testid="stAlert"] {
-    background-color: #F1F5F9 !important;
+    background-color: #FFFFFF !important;
     border: 1px solid #CBD5E1 !important;
     border-radius: 10px !important;
 }
 
-div[data-testid="stAlert"] p {
-    color: #17251D !important;
+div[data-testid="stAlert"] p,
+div[data-testid="stAlert"] span {
+    color: #000000 !important;
     font-weight: 600 !important;
 }
 
 /* Tabs */
 
 .stTabs [data-baseweb="tab"] {
-    color: #334155 !important;
+    color: #000000 !important;
     font-weight: 600 !important;
 }
 
@@ -744,19 +751,13 @@ div[data-testid="stFileUploader"] {
 }
 
 div[data-testid="stFileUploader"] * {
-    color: #1F2937 !important;
+    color: #000000 !important;
 }
 
 /* Captions */
 
 .stCaption {
-    color: #64748B !important;
-}
-
-/* Logout button */
-
-div[data-testid="stHorizontalBlock"] .stButton button {
-    min-height: 42px;
+    color: #000000 !important;
 }
 
 /* Divider */
@@ -808,24 +809,7 @@ with logout_col:
 
 
 # ==========================================
-# 12. MAIN HERO
-# ==========================================
-
-st.markdown("""
-<div class="hero">
-
-    <h1>🌱 Crop Care AI</h1>
-
-    <p>
-        Practical, data-driven support for smarter farming decisions.
-    </p>
-
-</div>
-""", unsafe_allow_html=True)
-
-
-# ==========================================
-# 13. APPLICATION TABS
+# 12. APPLICATION TABS
 # ==========================================
 
 tab1, tab2, tab3, tab4, tab5 = st.tabs([
@@ -959,12 +943,7 @@ with tab2:
     st.subheader("Fertilizer Planning Guide")
 
     st.write(
-        "Get general fertilizer guidance based on crop and soil type."
-    )
-
-    st.info(
-        "Educational guidance only. Confirm exact doses with a soil "
-        "test and local agriculture officer."
+        "Get fertilizer guidance based on crop and soil type."
     )
 
     crop_f = st.selectbox(

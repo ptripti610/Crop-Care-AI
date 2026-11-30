@@ -171,6 +171,9 @@ if "username" not in st.session_state:
 if "user_id" not in st.session_state:
     st.session_state.user_id = None
 
+if "auth_selection" not in st.session_state:
+    st.session_state.auth_selection = "Login"
+
 
 # ==========================================
 # 7. AUTHENTICATION CSS
@@ -203,7 +206,6 @@ if not st.session_state.logged_in:
         font-size: 38px;
         font-weight: 800;
         margin-bottom: 5px;
-        letter-spacing: 0.5px;
     }
 
     .auth-subheading {
@@ -537,7 +539,7 @@ st.markdown("""
     padding-bottom: 3rem;
 }
 
-/* General text and output */
+/* General text */
 
 .stApp p,
 .stApp li,
@@ -545,9 +547,7 @@ st.markdown("""
 .stApp h2,
 .stApp h3,
 .stApp h4,
-.stApp label,
-.stApp span,
-.stApp .stMarkdown {
+.stApp label {
     color: #000000;
 }
 
@@ -555,7 +555,7 @@ st.markdown("""
 
 .welcome-text {
     color: #174B31 !important;
-    font-size: 22px;
+    font-size: 20px;
     font-weight: 700;
 }
 
@@ -567,7 +567,7 @@ st.markdown("""
     border: none !important;
     border-radius: 8px !important;
     font-weight: 600 !important;
-    min-height: 40px;
+    min-height: 42px;
 }
 
 .stButton > button p,
@@ -581,11 +581,8 @@ st.markdown("""
 }
 
 /* ==================================
-   INPUT FIELDS - WHITE BACKGROUND
-   BLACK TEXT
+   INPUT FIELDS
 ================================== */
-
-/* Text and number input */
 
 .stTextInput input,
 .stNumberInput input,
@@ -598,8 +595,6 @@ st.markdown("""
     border: 1px solid #CBD5E1 !important;
     border-radius: 8px !important;
 }
-
-/* Input placeholders */
 
 .stTextInput input::placeholder,
 .stNumberInput input::placeholder,
@@ -632,8 +627,6 @@ st.markdown("""
     border-radius: 8px !important;
 }
 
-/* Selected dropdown value */
-
 .stSelectbox div[data-baseweb="select"] *,
 .stMultiSelect div[data-baseweb="select"] * {
     color: #000000 !important;
@@ -642,8 +635,7 @@ st.markdown("""
 /* Dropdown menu */
 
 div[data-baseweb="popover"],
-div[data-baseweb="menu"],
-ul[data-testid="stSelectboxVirtualDropdown"] {
+div[data-baseweb="menu"] {
     background-color: #FFFFFF !important;
 }
 
@@ -652,7 +644,7 @@ div[data-baseweb="menu"] * {
     color: #000000 !important;
 }
 
-/* Radio buttons */
+/* Radio */
 
 .stRadio label,
 .stRadio p,
@@ -671,26 +663,13 @@ div[data-baseweb="menu"] * {
 /* Slider */
 
 .stSlider p,
-.stSlider label,
-.stSlider div {
+.stSlider label {
     color: #000000 !important;
 }
 
 /* ==================================
-   OUTPUT AND RESULT TEXT
+   METRICS
 ================================== */
-
-.stMarkdown p,
-.stMarkdown li,
-.stMarkdown h1,
-.stMarkdown h2,
-.stMarkdown h3,
-.stMarkdown h4,
-.stMarkdown strong {
-    color: #000000 !important;
-}
-
-/* Metrics */
 
 div[data-testid="stMetric"] {
     background-color: #FFFFFF !important;
@@ -707,7 +686,9 @@ div[data-testid="stMetric"] [data-testid="stMetricDelta"] {
     font-weight: 700 !important;
 }
 
-/* Alerts */
+/* ==================================
+   ALERTS
+================================== */
 
 div[data-testid="stAlert"] {
     background-color: #FFFFFF !important;
@@ -721,7 +702,9 @@ div[data-testid="stAlert"] span {
     font-weight: 600 !important;
 }
 
-/* Tabs */
+/* ==================================
+   TABS
+================================== */
 
 .stTabs [data-baseweb="tab"] {
     color: #000000 !important;
@@ -732,16 +715,9 @@ div[data-testid="stAlert"] span {
     color: #176B45 !important;
 }
 
-/* Dataframe */
-
-div[data-testid="stDataFrame"] {
-    background: #FFFFFF !important;
-    border: 1px solid #D1D5DB !important;
-    border-radius: 10px !important;
-    overflow: hidden;
-}
-
-/* File uploader */
+/* ==================================
+   FILE UPLOADER
+================================== */
 
 div[data-testid="stFileUploader"] {
     background-color: #FFFFFF !important;
@@ -766,6 +742,23 @@ hr {
     border-color: #D5E1D8 !important;
 }
 
+/* History cards */
+
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    background-color: #FFFFFF !important;
+    border: 1px solid #DCE8DF !important;
+    border-radius: 12px !important;
+    padding: 8px !important;
+}
+
+/* History text */
+
+.history-number {
+    color: #176B45 !important;
+    font-size: 21px;
+    font-weight: 800;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -774,23 +767,37 @@ hr {
 # 11. DASHBOARD HEADER
 # ==========================================
 
-user_col, logout_col = st.columns([5, 1])
+header_left, header_right = st.columns([5, 1])
 
-with user_col:
+with header_left:
 
     st.markdown(
         f"""
-        <div class="welcome-text">
-            Welcome, {st.session_state.username} 👋
+        <div style="
+            background: #FFFFFF;
+            padding: 14px 20px;
+            border-radius: 12px;
+            border: 1px solid #DCE8DF;
+            min-height: 55px;
+            display: flex;
+            align-items: center;
+        ">
+            <span style="
+                color: #174B31;
+                font-size: 20px;
+                font-weight: 700;
+            ">
+                Welcome, {st.session_state.username} 👋
+            </span>
         </div>
         """,
         unsafe_allow_html=True
     )
 
-with logout_col:
+with header_right:
 
     if st.button(
-        "Logout",
+        "🚪 Logout",
         key="logout_button",
         use_container_width=True
     ):
@@ -799,13 +806,21 @@ with logout_col:
         st.session_state.username = ""
         st.session_state.user_id = None
 
-        for key in [
-            "confirm_delete_record",
-            "confirm_delete_all"
-        ]:
-            st.session_state.pop(key, None)
+        for key in list(st.session_state.keys()):
+
+            if (
+                key.startswith("confirm_")
+                or key.startswith("delete_")
+                or key.startswith("yes_")
+                or key.startswith("no_")
+            ):
+
+                st.session_state.pop(key, None)
 
         st.rerun()
+
+
+st.markdown("<br>", unsafe_allow_html=True)
 
 
 # ==========================================
@@ -1065,7 +1080,7 @@ with tab3:
 
                         st.write(
                             f"**{item['label']}** — "
-                            f"{item['confidence']:.2%}"
+                            f'{item["confidence"]:.2%}'
                         )
 
                     save_record(
@@ -1181,165 +1196,152 @@ with tab5:
 
     if history:
 
-        st.write(
-            f"Total Records: {len(history)}"
+        # Sort latest record first using database ID
+        history = sorted(
+            history,
+            key=lambda record: record["id"],
+            reverse=True
         )
 
-        history_df = pd.DataFrame(history)
-
-        history_df = history_df.rename(columns={
-            "id": "ID",
-            "feature": "Feature",
-            "result": "Result",
-            "created_at": "Date",
-            "confidence": "Confidence"
-        })
-
-        display_columns = [
-            col for col in [
-                "ID",
-                "Feature",
-                "Result",
-                "Date",
-                "Confidence"
-            ]
-            if col in history_df.columns
-        ]
-
-        history_df = history_df[display_columns]
-
-        st.dataframe(
-            history_df,
-            use_container_width=True,
-            hide_index=True,
-            height=350,
-
-            column_config={
-
-                "ID": st.column_config.NumberColumn(
-                    "ID",
-                    width="small"
-                ),
-
-                "Feature": st.column_config.TextColumn(
-                    "Feature",
-                    width="medium"
-                ),
-
-                "Result": st.column_config.TextColumn(
-                    "Result",
-                    width="large"
-                ),
-
-                "Date": st.column_config.TextColumn(
-                    "Date & Time",
-                    width="medium"
-                ),
-
-                "Confidence": st.column_config.NumberColumn(
-                    "Confidence",
-                    width="small",
-                    format="%.2f"
-                )
-            }
+        st.markdown(
+            f"""
+            <div style="
+                background-color: #E8F5EC;
+                border: 1px solid #B7DCC3;
+                padding: 12px 18px;
+                border-radius: 10px;
+                margin-bottom: 20px;
+            ">
+                <span style="
+                    color: #174B31;
+                    font-size: 17px;
+                    font-weight: 700;
+                ">
+                    Total Analyses: {len(history)}
+                </span>
+            </div>
+            """,
+            unsafe_allow_html=True
         )
-
-        st.caption(
-            "Scroll horizontally to view all columns if needed."
-        )
-
-        st.divider()
 
         # ==================================
-        # DELETE INDIVIDUAL RECORD
+        # INDIVIDUAL HISTORY CARDS
         # ==================================
 
-        st.markdown("### 🗑️ Delete Individual Record")
+        for index, record in enumerate(history, start=1):
 
-        record_ids = [
-            record["id"] for record in history
-        ]
+            record_id = record["id"]
 
-        selected_id = st.selectbox(
-            "Select Record ID to delete",
+            with st.container(border=True):
 
-            record_ids,
+                col1, col2 = st.columns([5, 1])
 
-            format_func=lambda x: (
-                f"Record #{x} - "
-                f"{next(
-                    (r['feature'] for r in history if r['id'] == x),
-                    'Record'
-                )}"
-            ),
+                with col1:
 
-            key="selected_history_id"
-        )
+                    st.markdown(
+                        f"""
+                        <div class="history-number">
+                            Analysis #{index}
+                        </div>
+                        """,
+                        unsafe_allow_html=True
+                    )
 
-        if st.button(
-            "🗑️ Delete Selected Record",
-            key="delete_selected_button"
-        ):
+                    st.write(
+                        f"**Feature:** {record['feature']}"
+                    )
 
-            st.session_state["confirm_delete_record"] = selected_id
+                    st.write(
+                        f"**Result:** {record['result']}"
+                    )
 
-        if "confirm_delete_record" in st.session_state:
+                    st.caption(
+                        f"Date: {record['created_at']}"
+                    )
 
-            confirm_id = st.session_state[
-                "confirm_delete_record"
-            ]
+                    if record.get("confidence") is not None:
 
-            st.warning(
-                f"Are you sure you want to delete Record #{confirm_id}?"
-            )
+                        st.write(
+                            f"**Confidence:** "
+                            f"{float(record['confidence']):.2%}"
+                        )
 
-            yes, no = st.columns(2)
+                with col2:
 
-            with yes:
+                    st.write("")
 
-                if st.button(
-                    "Yes, Delete",
-                    key="confirm_single_delete"
+                    if st.button(
+                        "🗑️ Delete",
+                        key=f"delete_{record_id}",
+                        use_container_width=True
+                    ):
+
+                        st.session_state[
+                            f"confirm_{record_id}"
+                        ] = True
+
+                # ==================================
+                # DELETE CONFIRMATION
+                # ==================================
+
+                if st.session_state.get(
+                    f"confirm_{record_id}",
+                    False
                 ):
 
-                    delete_record(confirm_id)
-
-                    st.session_state.pop(
-                        "confirm_delete_record",
-                        None
+                    st.warning(
+                        f"Are you sure you want to delete Analysis #{index}?"
                     )
 
-                    st.success(
-                        "Record deleted successfully!"
-                    )
+                    yes, no = st.columns(2)
 
-                    st.rerun()
+                    with yes:
 
-            with no:
+                        if st.button(
+                            "Yes, Delete",
+                            key=f"yes_{record_id}",
+                            use_container_width=True
+                        ):
 
-                if st.button(
-                    "Cancel",
-                    key="cancel_single_delete"
-                ):
+                            delete_record(record_id)
 
-                    st.session_state.pop(
-                        "confirm_delete_record",
-                        None
-                    )
+                            st.session_state.pop(
+                                f"confirm_{record_id}",
+                                None
+                            )
 
-                    st.rerun()
+                            st.success(
+                                "Record deleted successfully!"
+                            )
 
-        st.divider()
+                            st.rerun()
+
+                    with no:
+
+                        if st.button(
+                            "Cancel",
+                            key=f"no_{record_id}",
+                            use_container_width=True
+                        ):
+
+                            st.session_state.pop(
+                                f"confirm_{record_id}",
+                                None
+                            )
+
+                            st.rerun()
 
         # ==================================
         # DELETE ALL HISTORY
         # ==================================
 
-        st.markdown("### Delete All History")
+        st.divider()
+
+        st.markdown("### 🗑️ Manage History")
 
         if st.button(
             "🗑️ Delete All History",
-            key="delete_all_button"
+            key="delete_all_history_button"
         ):
 
             st.session_state["confirm_delete_all"] = True
@@ -1350,7 +1352,8 @@ with tab5:
         ):
 
             st.warning(
-                "Are you sure you want to permanently delete all history?"
+                "Are you sure you want to delete all history? "
+                "This action cannot be undone."
             )
 
             yes, no = st.columns(2)
@@ -1359,14 +1362,13 @@ with tab5:
 
                 if st.button(
                     "Yes, Delete All",
-                    key="confirm_delete_all_button"
+                    key="confirm_delete_all_button",
+                    use_container_width=True
                 ):
 
                     delete_all_history()
 
-                    st.session_state[
-                        "confirm_delete_all"
-                    ] = False
+                    st.session_state["confirm_delete_all"] = False
 
                     st.success(
                         "All history deleted successfully!"
@@ -1378,12 +1380,11 @@ with tab5:
 
                 if st.button(
                     "Cancel Delete All",
-                    key="cancel_delete_all_button"
+                    key="cancel_delete_all_button",
+                    use_container_width=True
                 ):
 
-                    st.session_state[
-                        "confirm_delete_all"
-                    ] = False
+                    st.session_state["confirm_delete_all"] = False
 
                     st.rerun()
 

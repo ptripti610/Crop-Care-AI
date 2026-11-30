@@ -1,5 +1,10 @@
+
 import streamlit as st
 import pandas as pd
+import sqlite3
+import hashlib
+import secrets
+import re
 
 from yield_prediction import predict_yield
 from fertilizer import fertilizer_plan
@@ -13,98 +18,169 @@ from database import (
     delete_record
 )
 
+# ==========================================
+# PAGE CONFIGURATION
+# ==========================================
 
-import streamlit as st
-
-# Page Configuration
-st.set_page_config(
-    page_title="Crop Care AI - Login",
-    page_icon="🌱",
-    layout="wide"
-)
-
-# Login Function
-def login_page():
-
-    st.markdown(
-        """
-        <style>
-        .stApp {
-            background-color: #10251D;
-        }
-        </style>
-        """,
-        unsafe_allow_html=True
-    )
-
-    st.markdown(
-        "<h1 style='text-align:center;color:#7CDB9B;'>🌱 Crop Care AI</h1>",
-        unsafe_allow_html=True
-    )
-
-    st.markdown(
-        "<p style='text-align:center;color:white;'>Smart Agriculture & Crop Prediction System</p>",
-        unsafe_allow_html=True
-    )
-
-    st.write("")
-
-    col1, col2, col3 = st.columns([1, 1.2, 1])
-
-    with col2:
-        st.subheader("Login to Your Account")
-
-        username = st.text_input("Username")
-        password = st.text_input("Password", type="password")
-
-        if st.button("Login", use_container_width=True):
-
-            if username == "admin" and password == "crop123":
-                st.session_state["logged_in"] = True
-                st.rerun()
-
-            else:
-                st.error("Invalid username or password")
-
-
-# Authentication Check
-if "logged_in" not in st.session_state:
-    st.session_state["logged_in"] = False
-
-if not st.session_state["logged_in"]:
-    login_page()
-    st.stop()
-
-# Your existing Crop Care AI dashboard code starts below
-
-
-# Page configuration
 st.set_page_config(
     page_title="Crop Care AI",
     page_icon="🌱",
     layout="wide"
 )
 
-# Custom styling
+
+# ==========================================
+# USER AUTHENTICATION DATABASE
+# ==========================================
+
+def create_user_table():
+
+    conn = sqlite3.connect("users.db")
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT UNIQUE NOT NULL,
+            email TEXT UNIQUE NOT NULL,
+            password TEXT NOT NULL,
+            salt TEXT NOT NULL
+        )
+    """)
+
+    conn.commit()
+    conn.close()
+
+
+def hash_password(password, salt):
+
+    return hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode("utf-8"),
+        salt.encode("utf-8"),
+        200000
+    ).hex()
+
+
+def register_user(username, email, password):
+
+    conn = sqlite3.connect("users.db")
+    cursor = conn.cursor()
+
+    salt = secrets.token_hex(16)
+    hashed_password = hash_password(password, salt)
+
+    try:
+
+        cursor.execute("""
+            INSERT INTO users (username, email, password, salt)
+            VALUES (?, ?, ?, ?)
+        """, (
+            username,
+            email,
+            hashed_password,
+            salt
+        ))
+
+        conn.commit()
+        return True
+
+    except sqlite3.IntegrityError:
+        return False
+
+    finally:
+        conn.close()
+
+
+def verify_user(identity, password):
+
+    conn = sqlite3.connect("users.db")
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT username, password, salt
+        FROM users
+        WHERE username = ? COLLATE NOCASE
+           OR email = ? COLLATE NOCASE
+    """, (identity, identity))
+
+    user = cursor.fetchone()
+    conn.close()
+
+    if user:
+
+        username, stored_password, salt = user
+
+        entered_password = hash_password(password, salt)
+
+        if secrets.compare_digest(
+            entered_password,
+            stored_password
+        ):
+            return True, username
+
+    return False, None
+
+
+create_user_table()
+
+
+# ==========================================
+# SESSION STATE
+# ==========================================
+
+if "logged_in" not in st.session_state:
+    st.session_state.logged_in = False
+
+if "auth_page" not in st.session_state:
+    st.session_state.auth_page = "Login"
+
+
+# ==========================================
+# CUSTOM STYLING
+# ==========================================
+
 st.markdown("""
 <style>
-div[data-testid="stMetric"],
-div[data-testid="stAlert"] {
-    background-color: #F1F5F9 !important;
-    border: 1px solid #64748B !important;
-    border-radius: 10px !important;
+
+/* Main background */
+
+.stApp {
+    background-color: #F5F9F5;
 }
 
-div[data-testid="stMetric"] label,
-div[data-testid="stMetric"] [data-testid="stMetricValue"],
-div[data-testid="stAlert"] p {
-    color: #111827 !important;
-    font-weight: 700 !important;
+/* Headings */
+
+h1, h2, h3 {
+    color: #205C37;
 }
 
-div[data-testid="stMetric"] [data-testid="stMetricValue"] {
-    font-size: 24px !important;
+/* Authentication card */
+
+.auth-card {
+    background-color: white;
+    padding: 25px;
+    border-radius: 16px;
+    border: 1px solid #DCEBDD;
 }
+
+/* Buttons */
+
+.stButton > button {
+    background-color: #278347;
+    color: white;
+    border-radius: 8px;
+    border: none;
+    font-weight: 600;
+}
+
+.stButton > button:hover {
+    background-color: #1D6335;
+    color: white;
+    border: none;
+}
+
+/* Dashboard */
 
 .main {
     background: #f7faf7;
@@ -114,6 +190,8 @@ div[data-testid="stMetric"] [data-testid="stMetricValue"] {
     padding-top: 2rem;
     max-width: 1200px;
 }
+
+/* Hero section */
 
 .hero {
     padding: 1.5rem 1.8rem;
@@ -132,6 +210,8 @@ div[data-testid="stMetric"] [data-testid="stMetricValue"] {
     font-size: 1.05rem;
 }
 
+/* Metric boxes */
+
 div[data-testid="stMetric"] {
     background: white;
     padding: 1rem;
@@ -139,17 +219,302 @@ div[data-testid="stMetric"] {
     border-radius: 14px;
 }
 
-/* Compact History Table */
+div[data-testid="stMetric"] label,
+div[data-testid="stMetric"] [data-testid="stMetricValue"] {
+    color: #111827 !important;
+    font-weight: 700 !important;
+}
+
+div[data-testid="stMetric"] [data-testid="stMetricValue"] {
+    font-size: 24px !important;
+}
+
+/* Alerts */
+
+div[data-testid="stAlert"] {
+    background-color: #F1F5F9 !important;
+    border: 1px solid #64748B !important;
+    border-radius: 10px !important;
+}
+
+div[data-testid="stAlert"] p {
+    color: #111827 !important;
+    font-weight: 700 !important;
+}
+
+/* History */
+
 div[data-testid="stDataFrame"] {
     border: 1px solid #d1d5db;
     border-radius: 8px;
     overflow: hidden;
 }
+
 </style>
 """, unsafe_allow_html=True)
 
 
-# Main heading
+# ==========================================
+# BRAND SECTION
+# ==========================================
+
+def show_brand():
+
+    st.markdown("""
+        <h1 style="
+            text-align:center;
+            color:#278347;
+            margin-bottom:5px;">
+            🌱 Crop Care AI
+        </h1>
+
+        <p style="
+            text-align:center;
+            color:#607968;
+            font-size:16px;">
+            Smart Agriculture & Crop Prediction System
+        </p>
+    """, unsafe_allow_html=True)
+
+
+# ==========================================
+# SIGNUP PAGE
+# ==========================================
+
+def signup_page():
+
+    show_brand()
+
+    st.write("")
+
+    left, center, right = st.columns([1, 1.2, 1])
+
+    with center:
+
+        st.subheader("Create Your Account")
+
+        st.caption("Join Crop Care AI and get started.")
+
+        username = st.text_input(
+            "Username",
+            key="signup_username"
+        )
+
+        email = st.text_input(
+            "Email Address",
+            key="signup_email"
+        )
+
+        password = st.text_input(
+            "Password",
+            type="password",
+            key="signup_password"
+        )
+
+        confirm_password = st.text_input(
+            "Confirm Password",
+            type="password",
+            key="signup_confirm"
+        )
+
+        if st.button(
+            "Create Account",
+            use_container_width=True
+        ):
+
+            username = username.strip()
+            email = email.strip().lower()
+
+            if not all([
+                username,
+                email,
+                password,
+                confirm_password
+            ]):
+
+                st.warning("Please fill in all fields.")
+
+            elif not re.fullmatch(
+                r"[A-Za-z0-9_]{3,30}",
+                username
+            ):
+
+                st.error(
+                    "Username must be 3-30 characters "
+                    "and contain only letters, numbers or underscore."
+                )
+
+            elif not re.fullmatch(
+                r"[^@\s]+@[^@\s]+\.[^@\s]+",
+                email
+            ):
+
+                st.error("Please enter a valid email address.")
+
+            elif len(password) < 8:
+
+                st.error(
+                    "Password must contain at least 8 characters."
+                )
+
+            elif password != confirm_password:
+
+                st.error("Passwords do not match.")
+
+            else:
+
+                success = register_user(
+                    username,
+                    email,
+                    password
+                )
+
+                if success:
+
+                    st.success(
+                        "Account created successfully! "
+                        "Please login."
+                    )
+
+                    st.session_state.auth_page = "Login"
+                    st.rerun()
+
+                else:
+
+                    st.error(
+                        "Username or email already exists."
+                    )
+
+        st.divider()
+
+        st.write("Already have an account?")
+
+        if st.button(
+            "Login Here",
+            use_container_width=True
+        ):
+
+            st.session_state.auth_page = "Login"
+            st.rerun()
+
+
+# ==========================================
+# LOGIN PAGE
+# ==========================================
+
+def login_page():
+
+    show_brand()
+
+    st.write("")
+
+    left, center, right = st.columns([1, 1.2, 1])
+
+    with center:
+
+        st.subheader("Welcome Back!")
+
+        st.caption(
+            "Login to access your Crop Care AI dashboard."
+        )
+
+        identity = st.text_input(
+            "Username or Email",
+            key="login_identity"
+        )
+
+        password = st.text_input(
+            "Password",
+            type="password",
+            key="login_password"
+        )
+
+        if st.button(
+            "Login",
+            use_container_width=True
+        ):
+
+            if not identity or not password:
+
+                st.warning(
+                    "Please enter your username/email and password."
+                )
+
+            else:
+
+                valid, username = verify_user(
+                    identity.strip(),
+                    password
+                )
+
+                if valid:
+
+                    st.session_state.logged_in = True
+                    st.session_state.username = username
+
+                    st.rerun()
+
+                else:
+
+                    st.error(
+                        "Invalid username/email or password."
+                    )
+
+        st.divider()
+
+        st.write("New to Crop Care AI?")
+
+        if st.button(
+            "Create New Account",
+            use_container_width=True
+        ):
+
+            st.session_state.auth_page = "Signup"
+            st.rerun()
+
+
+# ==========================================
+# AUTHENTICATION CHECK
+# ==========================================
+
+if not st.session_state.logged_in:
+
+    if st.session_state.auth_page == "Signup":
+
+        signup_page()
+
+    else:
+
+        login_page()
+
+    st.stop()
+
+
+# ==========================================
+# DASHBOARD LOGOUT
+# ==========================================
+
+st.sidebar.markdown("### 👤 Account")
+
+st.sidebar.write(
+    f"Welcome, **{st.session_state.get('username', 'User')}**"
+)
+
+if st.sidebar.button(
+    "🚪 Logout",
+    use_container_width=True
+):
+
+    st.session_state.logged_in = False
+    st.session_state.auth_page = "Login"
+
+    st.rerun()
+
+
+# ==========================================
+# MAIN DASHBOARD
+# ==========================================
+
 st.markdown("""
 <div class="hero">
     <h1>🌱 Crop Care AI</h1>
@@ -158,7 +523,10 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
-# Application tabs
+# ==========================================
+# APPLICATION TABS
+# ==========================================
+
 tab1, tab2, tab3, tab4, tab5 = st.tabs([
     "📊 Yield Prediction",
     "🧪 Fertilizer Guide",
@@ -179,6 +547,7 @@ with tab1:
     c1, c2, c3 = st.columns(3)
 
     with c1:
+
         crop = st.selectbox(
             "Crop",
             ["Wheat", "Rice", "Maize", "Soybean", "Cotton", "Potato"]
@@ -190,6 +559,7 @@ with tab1:
         )
 
     with c2:
+
         temperature = st.slider(
             "Average temperature (°C)",
             5, 40, 25
@@ -201,6 +571,7 @@ with tab1:
         )
 
     with c3:
+
         area = st.number_input(
             "Farm area (hectares)",
             min_value=0.1,
@@ -217,6 +588,7 @@ with tab1:
     if st.button("Predict yield", type="primary"):
 
         try:
+
             result = predict_yield(
                 crop,
                 rainfall,
@@ -256,9 +628,12 @@ with tab1:
 
             st.caption(result["explanation"])
 
-            st.success("Prediction saved to history successfully!")
+            st.success(
+                "Prediction saved to history successfully!"
+            )
 
         except Exception as e:
+
             st.error(f"Prediction error: {e}")
 
 
@@ -290,7 +665,11 @@ with tab2:
     if st.button("Show fertilizer guidance"):
 
         try:
-            fertilizer_result = fertilizer_plan(crop_f, soil_f)
+
+            fertilizer_result = fertilizer_plan(
+                crop_f,
+                soil_f
+            )
 
             guidance = fertilizer_result["guidance"]
 
@@ -305,9 +684,12 @@ with tab2:
 
             st.write(guidance)
 
-            st.success("Fertilizer guidance saved to history!")
+            st.success(
+                "Fertilizer guidance saved to history!"
+            )
 
         except Exception as e:
+
             st.error(f"Fertilizer error: {e}")
 
 
@@ -319,7 +701,9 @@ with tab3:
 
     st.subheader("AI Crop Disease Detection")
 
-    st.write("Upload a clear photo of one crop leaf.")
+    st.write(
+        "Upload a clear photo of one crop leaf."
+    )
 
     photo = st.file_uploader(
         "Choose a leaf image",
@@ -334,10 +718,15 @@ with tab3:
             caption="Uploaded leaf image"
         )
 
-        if st.button("Analyze leaf", type="primary"):
+        if st.button(
+            "Analyze leaf",
+            type="primary"
+        ):
 
             try:
+
                 with st.spinner("Analyzing leaf..."):
+
                     disease_result = inspect_leaf(photo)
 
                 if disease_result.get("success"):
@@ -362,6 +751,7 @@ with tab3:
                     st.subheader("Top predictions")
 
                     for item in disease_result["top_predictions"]:
+
                         st.write(
                             f'{item["label"]}: '
                             f'{item["confidence"]:.2%}'
@@ -377,20 +767,32 @@ with tab3:
                             f'{disease_result["crop"]} - '
                             f'{disease_result["disease"]}'
                         ),
-                        confidence=float(disease_result["confidence"]),
+                        confidence=float(
+                            disease_result["confidence"]
+                        ),
                         image_name=photo.name
                     )
 
-                    st.success("Disease prediction saved to history!")
+                    st.success(
+                        "Disease prediction saved to history!"
+                    )
 
                 else:
+
                     st.error("Prediction failed")
+
                     st.code(
-                        disease_result.get("error", "Unknown error")
+                        disease_result.get(
+                            "error",
+                            "Unknown error"
+                        )
                     )
 
             except Exception as e:
-                st.error(f"Disease detection error: {e}")
+
+                st.error(
+                    f"Disease detection error: {e}"
+                )
 
 
 # ==========================================
@@ -416,12 +818,9 @@ with tab4:
     - **Smart Agriculture Support:** Aims to make agricultural information easier to access.
     """)
 
-    st.caption("Crop Care AI – Smart Farming, Better Future 🌱")
-
-
-# ==========================================
-# TAB 5: PREDICTION HISTORY
-# ==========================================
+    st.caption(
+        "Crop Care AI – Smart Farming, Better Future 🌱"
+    )
 
 
 # ==========================================
@@ -436,62 +835,81 @@ with tab5:
 
     if history:
 
-        st.caption(f"Total Records: {len(history)}")
+        st.caption(
+            f"Total Records: {len(history)}"
+        )
 
-        for index, record in enumerate(history, start=1):
+        for index, record in enumerate(
+            history,
+            start=1
+        ):
 
             with st.container(border=True):
 
                 col1, col2 = st.columns([5, 1])
 
                 with col1:
+
                     st.markdown(
                         f"**{index}. {record['feature']}**"
                     )
 
-                    st.write(f"**Result:** {record['result']}")
+                    st.write(
+                        f"**Result:** {record['result']}"
+                    )
 
                     st.caption(
                         f"Date: {record['created_at']}"
                     )
 
                 with col2:
+
                     if st.button(
                         "🗑️ Delete",
                         key=f"delete_{record['id']}"
                     ):
+
                         st.session_state[
                             f"confirm_{record['id']}"
                         ] = True
 
                 if st.session_state.get(
-                    f"confirm_{record['id']}", False
+                    f"confirm_{record['id']}",
+                    False
                 ):
 
-                    st.warning("Are you sure you want to delete this record?")
+                    st.warning(
+                        "Are you sure you want to delete this record?"
+                    )
 
                     yes, no = st.columns(2)
 
                     with yes:
+
                         if st.button(
                             "Yes, Delete",
                             key=f"yes_{record['id']}"
                         ):
+
                             delete_record(record['id'])
 
                             st.session_state.pop(
-                                f"confirm_{record['id']}", None
+                                f"confirm_{record['id']}",
+                                None
                             )
 
                             st.rerun()
 
                     with no:
+
                         if st.button(
                             "Cancel",
                             key=f"no_{record['id']}"
                         ):
+
                             st.session_state.pop(
-                                f"confirm_{record['id']}", None
+                                f"confirm_{record['id']}",
+                                None
                             )
 
                             st.rerun()
@@ -502,27 +920,44 @@ with tab5:
             "🗑️ Delete All History",
             key="delete_all_history"
         ):
-            st.session_state["confirm_delete_all"] = True
 
-        if st.session_state.get("confirm_delete_all", False):
+            st.session_state[
+                "confirm_delete_all"
+            ] = True
 
-            st.warning("Are you sure you want to delete all history?")
+        if st.session_state.get(
+            "confirm_delete_all",
+            False
+        ):
+
+            st.warning(
+                "Are you sure you want to delete all history?"
+            )
 
             yes, no = st.columns(2)
 
             with yes:
+
                 if st.button("Yes, Delete All"):
+
                     delete_all_history()
 
-                    st.session_state["confirm_delete_all"] = False
+                    st.session_state[
+                        "confirm_delete_all"
+                    ] = False
 
                     st.rerun()
 
             with no:
+
                 if st.button("Cancel Delete All"):
-                    st.session_state["confirm_delete_all"] = False
+
+                    st.session_state[
+                        "confirm_delete_all"
+                    ] = False
 
                     st.rerun()
 
     else:
+
         st.info("No history available yet.")

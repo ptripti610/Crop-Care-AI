@@ -13,6 +13,71 @@ from database import (
     delete_record
 )
 
+
+import streamlit as st
+
+# Page Configuration
+st.set_page_config(
+    page_title="Crop Care AI - Login",
+    page_icon="🌱",
+    layout="wide"
+)
+
+# Login Function
+def login_page():
+
+    st.markdown(
+        """
+        <style>
+        .stApp {
+            background-color: #10251D;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True
+    )
+
+    st.markdown(
+        "<h1 style='text-align:center;color:#7CDB9B;'>🌱 Crop Care AI</h1>",
+        unsafe_allow_html=True
+    )
+
+    st.markdown(
+        "<p style='text-align:center;color:white;'>Smart Agriculture & Crop Prediction System</p>",
+        unsafe_allow_html=True
+    )
+
+    st.write("")
+
+    col1, col2, col3 = st.columns([1, 1.2, 1])
+
+    with col2:
+        st.subheader("Login to Your Account")
+
+        username = st.text_input("Username")
+        password = st.text_input("Password", type="password")
+
+        if st.button("Login", use_container_width=True):
+
+            if username == "admin" and password == "crop123":
+                st.session_state["logged_in"] = True
+                st.rerun()
+
+            else:
+                st.error("Invalid username or password")
+
+
+# Authentication Check
+if "logged_in" not in st.session_state:
+    st.session_state["logged_in"] = False
+
+if not st.session_state["logged_in"]:
+    login_page()
+    st.stop()
+
+# Your existing Crop Care AI dashboard code starts below
+
+
 # Page configuration
 st.set_page_config(
     page_title="Crop Care AI",

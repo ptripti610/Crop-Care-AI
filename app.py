@@ -358,6 +358,11 @@ with tab4:
 # TAB 5: PREDICTION HISTORY
 # ==========================================
 
+
+# ==========================================
+# TAB 5: PREDICTION HISTORY
+# ==========================================
+
 with tab5:
 
     st.subheader("📊 Prediction History")
@@ -366,158 +371,93 @@ with tab5:
 
     if history:
 
-        st.write(f"Total Records: {len(history)}")
+        st.caption(f"Total Records: {len(history)}")
 
-        # Convert database history into a DataFrame
-        history_df = pd.DataFrame(history)
+        for index, record in enumerate(history, start=1):
 
-        # Rename columns for display
-        history_df = history_df.rename(columns={
-            "id": "ID",
-            "feature": "Feature",
-            "result": "Result",
-            "created_at": "Date",
-            "confidence": "Confidence"
-        })
+            with st.container(border=True):
 
-        # Display only available columns
-        display_columns = [
-            col for col in [
-                "ID",
-                "Feature",
-                "Result",
-                "Date",
-                "Confidence"
-            ]
-            if col in history_df.columns
-        ]
+                col1, col2 = st.columns([5, 1])
 
-        history_df = history_df[display_columns]
+                with col1:
+                    st.markdown(
+                        f"**{index}. {record['feature']}**"
+                    )
 
-        # Compact Excel-like table
-        st.dataframe(
-            history_df,
-            use_container_width=True,
-            hide_index=True,
-            height=350,
-            column_config={
-                "ID": st.column_config.NumberColumn(
-                    "ID",
-                    width="small"
-                ),
-                "Feature": st.column_config.TextColumn(
-                    "Feature",
-                    width="medium"
-                ),
-                "Result": st.column_config.TextColumn(
-                    "Result",
-                    width="large"
-                ),
-                "Date": st.column_config.TextColumn(
-                    "Date & Time",
-                    width="medium"
-                ),
-                "Confidence": st.column_config.NumberColumn(
-                    "Confidence",
-                    width="small",
-                    format="%.2f"
-                )
-            }
-        )
+                    st.write(f"**Result:** {record['result']}")
 
-        st.caption(
-            "Scroll horizontally to view all columns if needed."
-        )
+                    st.caption(
+                        f"Date: {record['created_at']}"
+                    )
+
+                with col2:
+                    if st.button(
+                        "🗑️ Delete",
+                        key=f"delete_{record['id']}"
+                    ):
+                        st.session_state[
+                            f"confirm_{record['id']}"
+                        ] = True
+
+                if st.session_state.get(
+                    f"confirm_{record['id']}", False
+                ):
+
+                    st.warning("Are you sure you want to delete this record?")
+
+                    yes, no = st.columns(2)
+
+                    with yes:
+                        if st.button(
+                            "Yes, Delete",
+                            key=f"yes_{record['id']}"
+                        ):
+                            delete_record(record['id'])
+
+                            st.session_state.pop(
+                                f"confirm_{record['id']}", None
+                            )
+
+                            st.rerun()
+
+                    with no:
+                        if st.button(
+                            "Cancel",
+                            key=f"no_{record['id']}"
+                        ):
+                            st.session_state.pop(
+                                f"confirm_{record['id']}", None
+                            )
+
+                            st.rerun()
 
         st.divider()
 
-        # Individual record deletion
-        st.markdown("### 🗑️ Delete Individual Record")
-
-        record_ids = [
-            record["id"] for record in history
-        ]
-
-        selected_id = st.selectbox(
-            "Select Record ID to delete",
-            record_ids,
-            format_func=lambda x: (
-                f"Record #{x} - "
-                f"{next(
-                    (r['feature'] for r in history if r['id'] == x),
-                    'Record'
-                )}"
-            ),
-            key="selected_history_id"
-        )
-
-        if st.button("🗑️ Delete Selected Record"):
-
-            st.session_state["confirm_delete_record"] = selected_id
-
-        if "confirm_delete_record" in st.session_state:
-
-            confirm_id = st.session_state["confirm_delete_record"]
-
-            st.warning(
-                f"Are you sure you want to delete Record #{confirm_id}?"
-            )
-
-            yes, no = st.columns(2)
-
-            with yes:
-                if st.button("Yes, Delete", key="confirm_single_delete"):
-
-                    delete_record(confirm_id)
-
-                    del st.session_state["confirm_delete_record"]
-
-                    st.success("Record deleted successfully!")
-
-                    st.rerun()
-
-            with no:
-                if st.button("Cancel", key="cancel_single_delete"):
-
-                    del st.session_state["confirm_delete_record"]
-
-                    st.rerun()
-
-        st.divider()
-
-        # Delete all history
-        st.markdown("### Delete All History")
-
-        if st.button("🗑️ Delete All History"):
-
+        if st.button(
+            "🗑️ Delete All History",
+            key="delete_all_history"
+        ):
             st.session_state["confirm_delete_all"] = True
 
         if st.session_state.get("confirm_delete_all", False):
 
-            st.warning(
-                "Are you sure you want to permanently delete all history?"
-            )
+            st.warning("Are you sure you want to delete all history?")
 
             yes, no = st.columns(2)
 
             with yes:
                 if st.button("Yes, Delete All"):
-
                     delete_all_history()
 
                     st.session_state["confirm_delete_all"] = False
-
-                    st.success("All history deleted!")
 
                     st.rerun()
 
             with no:
                 if st.button("Cancel Delete All"):
-
                     st.session_state["confirm_delete_all"] = False
 
                     st.rerun()
 
     else:
-
         st.info("No history available yet.")

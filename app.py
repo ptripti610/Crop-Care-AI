@@ -21,18 +21,19 @@ from database import (
 
 
 # ==========================================
-# PAGE CONFIGURATION
+# 1. PAGE CONFIGURATION
 # ==========================================
 
 st.set_page_config(
     page_title="Crop Care AI",
     page_icon="🌱",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="collapsed"
 )
 
 
 # ==========================================
-# USER AUTHENTICATION DATABASE
+# 2. AUTHENTICATION DATABASE
 # ==========================================
 
 AUTH_DB = "users.db"
@@ -41,6 +42,7 @@ AUTH_DB = "users.db"
 def create_user_table():
 
     conn = sqlite3.connect(AUTH_DB)
+
     cursor = conn.cursor()
 
     cursor.execute("""
@@ -61,26 +63,27 @@ create_user_table()
 
 
 # ==========================================
-# PASSWORD HASHING
+# 3. PASSWORD SECURITY
 # ==========================================
 
 def hash_password(password, salt):
 
     return hashlib.pbkdf2_hmac(
         "sha256",
-        password.encode(),
+        password.encode("utf-8"),
         bytes.fromhex(salt),
         200000
     ).hex()
 
 
 # ==========================================
-# SIGNUP FUNCTION
+# 4. REGISTER USER
 # ==========================================
 
 def register_user(username, email, password):
 
     conn = sqlite3.connect(AUTH_DB)
+
     cursor = conn.cursor()
 
     try:
@@ -109,7 +112,7 @@ def register_user(username, email, password):
 
     except sqlite3.IntegrityError:
 
-        return False, "Username or Email already exists!"
+        return False, "Username or email already exists!"
 
     finally:
 
@@ -117,12 +120,13 @@ def register_user(username, email, password):
 
 
 # ==========================================
-# LOGIN FUNCTION
+# 5. LOGIN AUTHENTICATION
 # ==========================================
 
 def authenticate_user(login_input, password):
 
     conn = sqlite3.connect(AUTH_DB)
+
     cursor = conn.cursor()
 
     cursor.execute("""
@@ -130,7 +134,10 @@ def authenticate_user(login_input, password):
         FROM users
         WHERE LOWER(username) = LOWER(?)
         OR LOWER(email) = LOWER(?)
-    """, (login_input, login_input))
+    """, (
+        login_input,
+        login_input
+    ))
 
     user = cursor.fetchone()
 
@@ -156,7 +163,7 @@ def authenticate_user(login_input, password):
 
 
 # ==========================================
-# SESSION STATE
+# 6. SESSION STATE
 # ==========================================
 
 if "logged_in" not in st.session_state:
@@ -168,137 +175,204 @@ if "username" not in st.session_state:
 if "user_id" not in st.session_state:
     st.session_state.user_id = None
 
-if "auth_page" not in st.session_state:
-    st.session_state.auth_page = "Login"
+
+# ==========================================
+# 7. PROFESSIONAL AUTHENTICATION CSS
+# ==========================================
+
+if not st.session_state.logged_in:
+
+    st.markdown("""
+    <style>
+
+    /* Full page background */
+
+    .stApp {
+        background: linear-gradient(
+            135deg,
+            #0B2419 0%,
+            #123D2A 50%,
+            #1B573B 100%
+        ) !important;
+        color: #FFFFFF !important;
+    }
+
+    /* Main container */
+
+    .block-container {
+        max-width: 1100px;
+        padding-top: 3rem;
+        padding-bottom: 3rem;
+    }
+
+    /* Authentication heading */
+
+    .auth-heading {
+        text-align: center;
+        color: #FFFFFF !important;
+        font-size: 38px;
+        font-weight: 800;
+        margin-bottom: 5px;
+        letter-spacing: 0.5px;
+    }
+
+    .auth-subheading {
+        text-align: center;
+        color: #D1E7D8 !important;
+        font-size: 15px;
+        margin-bottom: 25px;
+    }
+
+    /* Logo area */
+
+    .auth-logo {
+        text-align: center;
+        font-size: 58px;
+        margin-bottom: 5px;
+    }
+
+    /* Form card */
+
+    div[data-testid="stForm"] {
+        background: #FFFFFF !important;
+        padding: 28px !important;
+        border: 1px solid #DCE8DF !important;
+        border-radius: 16px !important;
+        box-shadow: 0 12px 35px rgba(0,0,0,0.20) !important;
+    }
+
+    /* Form labels */
+
+    div[data-testid="stForm"] label,
+    div[data-testid="stForm"] p,
+    div[data-testid="stForm"] span {
+        color: #24372C !important;
+        font-weight: 600 !important;
+    }
+
+    /* Input boxes */
+
+    div[data-testid="stTextInput"] input {
+        background: #F8FAF9 !important;
+        color: #17251D !important;
+        border: 1px solid #C8D5CC !important;
+        border-radius: 8px !important;
+        height: 45px !important;
+    }
+
+    div[data-testid="stTextInput"] input::placeholder {
+        color: #84918A !important;
+    }
+
+    /* Input focus */
+
+    div[data-testid="stTextInput"] input:focus {
+        border: 1px solid #24764B !important;
+        box-shadow: 0 0 0 1px #24764B !important;
+    }
+
+    /* Login and Signup buttons */
+
+    div[data-testid="stFormSubmitButton"] button {
+        background: #176B45 !important;
+        color: #FFFFFF !important;
+        border: none !important;
+        border-radius: 9px !important;
+        height: 45px !important;
+        font-weight: 700 !important;
+        width: 100% !important;
+    }
+
+    div[data-testid="stFormSubmitButton"] button p {
+        color: #FFFFFF !important;
+    }
+
+    div[data-testid="stFormSubmitButton"] button:hover {
+        background: #105435 !important;
+    }
+
+    /* Login Signup radio */
+
+    .stRadio label,
+    .stRadio p,
+    .stRadio span {
+        color: #FFFFFF !important;
+        font-weight: 600 !important;
+    }
+
+    /* Messages */
+
+    div[data-testid="stAlert"] p {
+        color: #17251D !important;
+    }
+
+    /* Footer */
+
+    .auth-footer {
+        text-align: center;
+        color: #C7DCCF !important;
+        font-size: 13px;
+        padding-top: 20px;
+    }
+
+    </style>
+    """, unsafe_allow_html=True)
 
 
 # ==========================================
-# AUTHENTICATION PAGE DESIGN
-# ==========================================
-
-st.markdown("""
-<style>
-
-.stApp {
-    background-color: #F7FAF7;
-}
-
-.block-container {
-    padding-top: 2rem;
-    max-width: 1200px;
-}
-
-.auth-card {
-    background: white;
-    padding: 30px;
-    border-radius: 18px;
-    border: 1px solid #DCE9DF;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.06);
-}
-
-.auth-title {
-    color: #164B32;
-    text-align: center;
-    font-size: 32px;
-    font-weight: 700;
-}
-
-.auth-subtitle {
-    color: #64748B;
-    text-align: center;
-    font-size: 15px;
-}
-
-div[data-testid="stTextInput"] input {
-    background-color: white !important;
-    color: #111827 !important;
-    border: 1px solid #CBD5E1 !important;
-    border-radius: 8px !important;
-}
-
-div[data-testid="stTextInput"] label {
-    color: #1F2937 !important;
-    font-weight: 600 !important;
-}
-
-.stButton > button {
-    background-color: #176B45;
-    color: white;
-    border: none;
-    border-radius: 8px;
-    font-weight: 600;
-    width: 100%;
-}
-
-.stButton > button:hover {
-    background-color: #104D32;
-    color: white;
-    border: none;
-}
-
-div[data-testid="stForm"] {
-    background: white;
-    border: 1px solid #E2E8F0;
-    padding: 20px;
-    border-radius: 12px;
-}
-
-</style>
-""", unsafe_allow_html=True)
-
-
-# ==========================================
-# LOGIN AND SIGNUP PAGE
+# 8. PROFESSIONAL LOGIN / SIGNUP PAGE
 # ==========================================
 
 def authentication_page():
 
     st.markdown("<br>", unsafe_allow_html=True)
 
-    left, center, right = st.columns([1, 1.2, 1])
+    left, center, right = st.columns([1, 1.15, 1])
 
     with center:
 
         st.markdown("""
-        <div class="auth-card">
+        <div class="auth-logo">🌱</div>
 
-            <div class="auth-title">
-                🌱 Crop Care AI
-            </div>
+        <div class="auth-heading">
+            Crop Care AI
+        </div>
 
-            <div class="auth-subtitle">
-                Smart Farming, Better Future
-            </div>
-
+        <div class="auth-subheading">
+            Smart Agriculture | Intelligent Farming
         </div>
         """, unsafe_allow_html=True)
 
-        st.markdown("<br>", unsafe_allow_html=True)
-
         auth_choice = st.radio(
-            "Select Option",
+            "Choose an option",
             ["Login", "Sign Up"],
             horizontal=True,
-            key="auth_selection"
+            key="auth_selection",
+            label_visibility="collapsed"
         )
 
         # ==================================
-        # LOGIN PAGE
+        # LOGIN
         # ==================================
 
         if auth_choice == "Login":
 
-            st.subheader("Welcome Back!")
+            st.markdown(
+                "<h3 style='color:white;text-align:center;'>Welcome Back!</h3>",
+                unsafe_allow_html=True
+            )
 
-            st.write(
-                "Login to access your Crop Care AI dashboard."
+            st.markdown(
+                "<p style='color:#D1E7D8;text-align:center;'>"
+                "Login to continue to your dashboard.</p>",
+                unsafe_allow_html=True
             )
 
             with st.form("login_form"):
 
                 login_input = st.text_input(
                     "Username or Email",
-                    placeholder="Enter username or email"
+                    placeholder="Enter your username or email"
                 )
 
                 login_password = st.text_input(
@@ -314,7 +388,7 @@ def authentication_page():
 
                 if login_submit:
 
-                    if not login_input or not login_password:
+                    if not login_input.strip() or not login_password:
 
                         st.error(
                             "Please enter username/email and password."
@@ -333,8 +407,6 @@ def authentication_page():
                             st.session_state.user_id = user_id
                             st.session_state.username = username
 
-                            st.success("Login successful!")
-
                             st.rerun()
 
                         else:
@@ -344,15 +416,20 @@ def authentication_page():
                             )
 
         # ==================================
-        # SIGNUP PAGE
+        # SIGN UP
         # ==================================
 
         else:
 
-            st.subheader("Create Your Account")
+            st.markdown(
+                "<h3 style='color:white;text-align:center;'>Create Account</h3>",
+                unsafe_allow_html=True
+            )
 
-            st.write(
-                "Register to get started with Crop Care AI."
+            st.markdown(
+                "<p style='color:#D1E7D8;text-align:center;'>"
+                "Join Crop Care AI and explore smart farming.</p>",
+                unsafe_allow_html=True
             )
 
             with st.form("signup_form"):
@@ -363,8 +440,8 @@ def authentication_page():
                 )
 
                 new_email = st.text_input(
-                    "Email",
-                    placeholder="Enter your email address"
+                    "Email Address",
+                    placeholder="Enter your email"
                 )
 
                 new_password = st.text_input(
@@ -386,29 +463,32 @@ def authentication_page():
 
                 if signup_submit:
 
+                    username = new_username.strip()
+                    email = new_email.strip().lower()
+
                     if not all([
-                        new_username,
-                        new_email,
+                        username,
+                        email,
                         new_password,
                         confirm_password
                     ]):
 
                         st.error(
-                            "Please fill in all the fields."
+                            "Please fill in all fields."
                         )
 
-                    elif not re.match(
-                        r"^[A-Za-z0-9_]{3,30}$",
-                        new_username
+                    elif not re.fullmatch(
+                        r"[A-Za-z0-9_]{3,30}",
+                        username
                     ):
 
                         st.error(
                             "Username must contain 3-30 letters, numbers or underscores."
                         )
 
-                    elif not re.match(
-                        r"^[^@\s]+@[^@\s]+\.[^@\s]+$",
-                        new_email
+                    elif not re.fullmatch(
+                        r"[^@\s]+@[^@\s]+\.[^@\s]+",
+                        email
                     ):
 
                         st.error(
@@ -418,7 +498,7 @@ def authentication_page():
                     elif len(new_password) < 6:
 
                         st.error(
-                            "Password must be at least 6 characters long."
+                            "Password must contain at least 6 characters."
                         )
 
                     elif new_password != confirm_password:
@@ -430,8 +510,8 @@ def authentication_page():
                     else:
 
                         success, message = register_user(
-                            new_username.strip(),
-                            new_email.strip().lower(),
+                            username,
+                            email,
                             new_password
                         )
 
@@ -445,16 +525,17 @@ def authentication_page():
 
                             st.error(message)
 
-        st.markdown(
-            "<p style='text-align:center;color:#64748B;'>"
-            "© Crop Care AI | Smart Agriculture Support"
-            "</p>",
-            unsafe_allow_html=True
-        )
+        st.markdown("""
+        <div class="auth-footer">
+            © 2026 Crop Care AI
+            <br>
+            Smart Farming, Better Future 🌱
+        </div>
+        """, unsafe_allow_html=True)
 
 
 # ==========================================
-# CHECK LOGIN
+# 9. LOGIN CHECK
 # ==========================================
 
 if not st.session_state.logged_in:
@@ -465,67 +546,223 @@ if not st.session_state.logged_in:
 
 
 # ==========================================
-# MAIN DASHBOARD STYLING
+# 10. PROFESSIONAL DASHBOARD CSS
 # ==========================================
 
 st.markdown("""
 <style>
 
-div[data-testid="stMetric"],
-div[data-testid="stAlert"] {
-    background-color: #F1F5F9 !important;
-    border: 1px solid #64748B !important;
-    border-radius: 10px !important;
+/* Main background */
+
+.stApp {
+    background-color: #F4F8F5 !important;
+    color: #1F2937 !important;
+}
+
+/* Main layout */
+
+.block-container {
+    max-width: 1250px;
+    padding-top: 1.5rem;
+    padding-bottom: 3rem;
+}
+
+/* All normal text */
+
+.stApp p,
+.stApp label,
+.stApp li,
+.stApp h1,
+.stApp h2,
+.stApp h3,
+.stApp h4 {
+    color: #1F2937;
+}
+
+/* Hero section */
+
+.hero {
+    background: linear-gradient(
+        110deg,
+        #123C2B,
+        #28734D
+    );
+
+    padding: 28px 32px;
+    border-radius: 16px;
+    margin-bottom: 25px;
+    box-shadow: 0 5px 18px rgba(20,70,40,0.12);
+}
+
+.hero h1 {
+    color: #FFFFFF !important;
+    font-size: 34px;
+    margin-bottom: 8px;
+}
+
+.hero p {
+    color: #E4F4E9 !important;
+    font-size: 16px;
+    margin-bottom: 0;
+}
+
+/* User welcome */
+
+.welcome-text {
+    color: #174B31 !important;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+/* Buttons */
+
+.stButton > button {
+    background-color: #176B45 !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    border-radius: 8px !important;
+    font-weight: 600 !important;
+    min-height: 40px;
+}
+
+.stButton > button p {
+    color: #FFFFFF !important;
+}
+
+.stButton > button:hover {
+    background-color: #105435 !important;
+    color: #FFFFFF !important;
+}
+
+/* Input fields */
+
+.stTextInput input,
+.stNumberInput input {
+    background-color: #FFFFFF !important;
+    color: #111827 !important;
+    border: 1px solid #CBD5E1 !important;
+    border-radius: 8px !important;
+}
+
+/* Placeholder */
+
+.stTextInput input::placeholder {
+    color: #64748B !important;
+}
+
+/* Selectbox */
+
+.stSelectbox div[data-baseweb="select"] {
+    background-color: #FFFFFF !important;
+}
+
+.stSelectbox div[data-baseweb="select"] * {
+    color: #111827 !important;
+}
+
+/* Select dropdown menu */
+
+div[data-baseweb="popover"] {
+    background-color: #FFFFFF !important;
+}
+
+div[data-baseweb="popover"] * {
+    color: #111827 !important;
+}
+
+/* Slider */
+
+.stSlider p,
+.stSlider label {
+    color: #1F2937 !important;
+}
+
+/* Radio */
+
+.stRadio label,
+.stRadio p {
+    color: #1F2937 !important;
+}
+
+/* Metrics */
+
+div[data-testid="stMetric"] {
+    background-color: #FFFFFF !important;
+    padding: 18px !important;
+    border: 1px solid #DCE8DF !important;
+    border-radius: 12px !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
 }
 
 div[data-testid="stMetric"] label,
 div[data-testid="stMetric"] [data-testid="stMetricValue"],
-div[data-testid="stAlert"] p {
-    color: #111827 !important;
+div[data-testid="stMetric"] [data-testid="stMetricDelta"] {
+    color: #17251D !important;
     font-weight: 700 !important;
 }
 
-div[data-testid="stMetric"] [data-testid="stMetricValue"] {
-    font-size: 24px !important;
+/* Alerts */
+
+div[data-testid="stAlert"] {
+    background-color: #F1F5F9 !important;
+    border: 1px solid #CBD5E1 !important;
+    border-radius: 10px !important;
 }
 
-.main {
-    background: #f7faf7;
+div[data-testid="stAlert"] p {
+    color: #17251D !important;
+    font-weight: 600 !important;
 }
 
-.block-container {
-    padding-top: 2rem;
-    max-width: 1200px;
+/* Tabs */
+
+.stTabs [data-baseweb="tab"] {
+    color: #334155 !important;
+    font-weight: 600 !important;
 }
 
-.hero {
-    padding: 1.5rem 1.8rem;
-    border-radius: 18px;
-    background: linear-gradient(110deg, #123c2b, #2d7650);
-    color: white;
+.stTabs [aria-selected="true"] {
+    color: #176B45 !important;
 }
 
-.hero h1 {
-    color: white;
-    margin-bottom: .2rem;
-}
-
-.hero p {
-    color: #e4f4e9;
-    font-size: 1.05rem;
-}
-
-div[data-testid="stMetric"] {
-    background: white;
-    padding: 1rem;
-    border: 1px solid #e3eee5;
-    border-radius: 14px;
-}
+/* Dataframe */
 
 div[data-testid="stDataFrame"] {
-    border: 1px solid #d1d5db;
-    border-radius: 8px;
+    background: #FFFFFF !important;
+    border: 1px solid #D1D5DB !important;
+    border-radius: 10px !important;
     overflow: hidden;
+}
+
+/* File uploader */
+
+div[data-testid="stFileUploader"] {
+    background-color: #FFFFFF !important;
+    border: 1px dashed #94A3B8 !important;
+    border-radius: 10px !important;
+    padding: 12px !important;
+}
+
+div[data-testid="stFileUploader"] * {
+    color: #1F2937 !important;
+}
+
+/* Captions */
+
+.stCaption {
+    color: #64748B !important;
+}
+
+/* Logout button */
+
+div[data-testid="stHorizontalBlock"] .stButton button {
+    min-height: 42px;
+}
+
+/* Divider */
+
+hr {
+    border-color: #D5E1D8 !important;
 }
 
 </style>
@@ -533,7 +770,7 @@ div[data-testid="stDataFrame"] {
 
 
 # ==========================================
-# USER HEADER AND LOGOUT
+# 11. DASHBOARD HEADER
 # ==========================================
 
 user_col, logout_col = st.columns([5, 1])
@@ -541,23 +778,37 @@ user_col, logout_col = st.columns([5, 1])
 with user_col:
 
     st.markdown(
-        f"### 👋 Welcome, {st.session_state.username}"
+        f"""
+        <div class="welcome-text">
+            Welcome, {st.session_state.username} 👋
+        </div>
+        """,
+        unsafe_allow_html=True
     )
 
 with logout_col:
 
-    if st.button("Logout", key="logout_button"):
+    if st.button(
+        "Logout",
+        key="logout_button",
+        use_container_width=True
+    ):
 
         st.session_state.logged_in = False
         st.session_state.username = ""
         st.session_state.user_id = None
-        st.session_state.auth_page = "Login"
+
+        for key in [
+            "confirm_delete_record",
+            "confirm_delete_all"
+        ]:
+            st.session_state.pop(key, None)
 
         st.rerun()
 
 
 # ==========================================
-# MAIN HEADING
+# 12. MAIN HERO
 # ==========================================
 
 st.markdown("""
@@ -566,7 +817,7 @@ st.markdown("""
     <h1>🌱 Crop Care AI</h1>
 
     <p>
-    Practical, data-driven support for smarter farming decisions.
+        Practical, data-driven support for smarter farming decisions.
     </p>
 
 </div>
@@ -574,7 +825,7 @@ st.markdown("""
 
 
 # ==========================================
-# APPLICATION TABS
+# 13. APPLICATION TABS
 # ==========================================
 
 tab1, tab2, tab3, tab4, tab5 = st.tabs([
@@ -592,7 +843,11 @@ tab1, tab2, tab3, tab4, tab5 = st.tabs([
 
 with tab1:
 
-    st.subheader("Estimate crop yield")
+    st.subheader("Estimate Crop Yield")
+
+    st.write(
+        "Enter your farming details to estimate crop production."
+    )
 
     c1, c2, c3 = st.columns(3)
 
@@ -635,7 +890,11 @@ with tab1:
             ["Rainfed", "Limited", "Good"]
         )
 
-    if st.button("Predict yield", type="primary"):
+    if st.button(
+        "Predict Yield",
+        type="primary",
+        key="predict_yield_button"
+    ):
 
         try:
 
@@ -650,6 +909,7 @@ with tab1:
 
             save_record(
                 feature="Yield Prediction",
+
                 input_data={
                     "Crop": crop,
                     "Rainfall": rainfall,
@@ -658,25 +918,28 @@ with tab1:
                     "Farm Area": area,
                     "Irrigation": irrigation
                 },
+
                 result=(
                     f"Yield: {result['yield_per_hectare']:.2f} tonnes/ha, "
                     f"Total Production: {result['total_tonnes']:.2f} tonnes"
                 )
             )
 
+            st.markdown("### Prediction Results")
+
             a, b = st.columns(2)
 
             a.metric(
-                "Estimated yield",
+                "Estimated Yield",
                 f"{result['yield_per_hectare']:.2f} tonnes/ha"
             )
 
             b.metric(
-                "Estimated total production",
+                "Estimated Total Production",
                 f"{result['total_tonnes']:.2f} tonnes"
             )
 
-            st.caption(result["explanation"])
+            st.info(result["explanation"])
 
             st.success(
                 "Prediction saved to history successfully!"
@@ -693,26 +956,33 @@ with tab1:
 
 with tab2:
 
-    st.subheader("Basic fertilizer planning guide")
+    st.subheader("Fertilizer Planning Guide")
 
     st.write(
-        "General educational guidance only. "
-        "Confirm exact doses with a soil test and local agriculture officer."
+        "Get general fertilizer guidance based on crop and soil type."
+    )
+
+    st.info(
+        "Educational guidance only. Confirm exact doses with a soil "
+        "test and local agriculture officer."
     )
 
     crop_f = st.selectbox(
-        "Select crop",
+        "Select Crop",
         ["Wheat", "Rice", "Maize", "Soybean", "Cotton", "Potato"],
         key="fert_crop"
     )
 
     soil_f = st.selectbox(
-        "Select soil",
+        "Select Soil",
         ["Loamy", "Clay", "Sandy", "Black", "Alluvial"],
         key="fert_soil"
     )
 
-    if st.button("Show fertilizer guidance"):
+    if st.button(
+        "Show Fertilizer Guidance",
+        key="fertilizer_button"
+    ):
 
         try:
 
@@ -725,12 +995,16 @@ with tab2:
 
             save_record(
                 feature="Fertilizer Guide",
+
                 input_data={
                     "Crop": crop_f,
                     "Soil Type": soil_f
                 },
+
                 result=guidance
             )
+
+            st.markdown("### Recommended Guidance")
 
             st.write(guidance)
 
@@ -752,7 +1026,7 @@ with tab3:
     st.subheader("AI Crop Disease Detection")
 
     st.write(
-        "Upload a clear photo of one crop leaf."
+        "Upload a clear photograph of a crop leaf for AI screening."
     )
 
     photo = st.file_uploader(
@@ -765,17 +1039,19 @@ with tab3:
 
         st.image(
             photo,
-            caption="Uploaded leaf image"
+            caption="Uploaded Leaf Image",
+            width=350
         )
 
         if st.button(
-            "Analyze leaf",
-            type="primary"
+            "Analyze Leaf",
+            type="primary",
+            key="analyze_leaf_button"
         ):
 
             try:
 
-                with st.spinner("Analyzing leaf..."):
+                with st.spinner("Analyzing leaf image..."):
 
                     disease_result = inspect_leaf(photo)
 
@@ -785,43 +1061,51 @@ with tab3:
                         "AI screening completed!"
                     )
 
-                    st.metric(
-                        "Detected crop",
+                    st.markdown("### Detection Results")
+
+                    a, b, c = st.columns(3)
+
+                    a.metric(
+                        "Detected Crop",
                         disease_result["crop"]
                     )
 
-                    st.metric(
-                        "Predicted condition",
+                    b.metric(
+                        "Predicted Condition",
                         disease_result["disease"]
                     )
 
-                    st.metric(
+                    c.metric(
                         "Confidence",
                         f'{disease_result["confidence"]:.2%}'
                     )
 
-                    st.subheader("Top predictions")
+                    st.markdown("### Top Predictions")
 
                     for item in disease_result["top_predictions"]:
 
                         st.write(
-                            f'{item["label"]}: '
-                            f'{item["confidence"]:.2%}'
+                            f"**{item['label']}** — "
+                            f"{item['confidence']:.2%}"
                         )
 
                     save_record(
                         feature="Disease Check",
+
                         input_data={
                             "Detected Crop": disease_result["crop"],
                             "Disease": disease_result["disease"]
                         },
+
                         result=(
                             f'{disease_result["crop"]} - '
                             f'{disease_result["disease"]}'
                         ),
+
                         confidence=float(
                             disease_result["confidence"]
                         ),
+
                         image_name=photo.name
                     )
 
@@ -861,14 +1145,45 @@ with tab4:
         "crop selection, crop health, and fertilizer management."
     )
 
-    st.markdown("### 🌱 Key Features")
+    st.markdown("### 🌱 Our Key Features")
 
-    st.markdown("""
-    - **Crop Prediction:** Helps identify suitable crops based on available input parameters.
-    - **Fertilizer Guide:** Provides general fertilizer guidance for selected crops.
-    - **Crop Disease Detection:** Provides an image upload interface for crop disease analysis.
-    - **Smart Agriculture Support:** Aims to make agricultural information easier to access.
-    """)
+    f1, f2 = st.columns(2)
+
+    with f1:
+
+        st.markdown("""
+        #### 📊 Crop Yield Prediction
+
+        Estimate crop yield using farming parameters such as
+        rainfall, temperature, soil type and irrigation.
+
+        #### 🧪 Fertilizer Guide
+
+        Get general fertilizer recommendations according to
+        selected crops and soil types.
+        """)
+
+    with f2:
+
+        st.markdown("""
+        #### 🍃 Disease Detection
+
+        Upload crop leaf images for AI-based disease screening.
+
+        #### 📁 Prediction History
+
+        View previous analyses and manage saved records.
+        """)
+
+    st.divider()
+
+    st.markdown("### Our Vision")
+
+    st.write(
+        "Our aim is to make smart agricultural technology "
+        "accessible and support better farming decisions "
+        "through data-driven solutions."
+    )
 
     st.caption(
         "Crop Care AI – Smart Farming, Better Future 🌱"
@@ -919,6 +1234,7 @@ with tab5:
             use_container_width=True,
             hide_index=True,
             height=350,
+
             column_config={
 
                 "ID": st.column_config.NumberColumn(
@@ -959,9 +1275,7 @@ with tab5:
         # DELETE INDIVIDUAL RECORD
         # ==================================
 
-        st.markdown(
-            "### 🗑️ Delete Individual Record"
-        )
+        st.markdown("### 🗑️ Delete Individual Record")
 
         record_ids = [
             record["id"] for record in history
@@ -969,6 +1283,7 @@ with tab5:
 
         selected_id = st.selectbox(
             "Select Record ID to delete",
+
             record_ids,
 
             format_func=lambda x: (
@@ -983,7 +1298,8 @@ with tab5:
         )
 
         if st.button(
-            "🗑️ Delete Selected Record"
+            "🗑️ Delete Selected Record",
+            key="delete_selected_button"
         ):
 
             st.session_state["confirm_delete_record"] = selected_id
@@ -1009,9 +1325,10 @@ with tab5:
 
                     delete_record(confirm_id)
 
-                    del st.session_state[
-                        "confirm_delete_record"
-                    ]
+                    st.session_state.pop(
+                        "confirm_delete_record",
+                        None
+                    )
 
                     st.success(
                         "Record deleted successfully!"
@@ -1026,9 +1343,10 @@ with tab5:
                     key="cancel_single_delete"
                 ):
 
-                    del st.session_state[
-                        "confirm_delete_record"
-                    ]
+                    st.session_state.pop(
+                        "confirm_delete_record",
+                        None
+                    )
 
                     st.rerun()
 
@@ -1038,12 +1356,11 @@ with tab5:
         # DELETE ALL HISTORY
         # ==================================
 
-        st.markdown(
-            "### Delete All History"
-        )
+        st.markdown("### Delete All History")
 
         if st.button(
-            "🗑️ Delete All History"
+            "🗑️ Delete All History",
+            key="delete_all_button"
         ):
 
             st.session_state["confirm_delete_all"] = True
@@ -1062,7 +1379,8 @@ with tab5:
             with yes:
 
                 if st.button(
-                    "Yes, Delete All"
+                    "Yes, Delete All",
+                    key="confirm_delete_all_button"
                 ):
 
                     delete_all_history()
@@ -1072,7 +1390,7 @@ with tab5:
                     ] = False
 
                     st.success(
-                        "All history deleted!"
+                        "All history deleted successfully!"
                     )
 
                     st.rerun()
@@ -1080,7 +1398,8 @@ with tab5:
             with no:
 
                 if st.button(
-                    "Cancel Delete All"
+                    "Cancel Delete All",
+                    key="cancel_delete_all_button"
                 ):
 
                     st.session_state[
@@ -1092,5 +1411,5 @@ with tab5:
     else:
 
         st.info(
-            "No history available yet."
+            "No history available yet. Start using Crop Care AI!"
         )
